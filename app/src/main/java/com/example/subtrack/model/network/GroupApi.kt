@@ -10,11 +10,13 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 // CRUD grup patungan. Response menyertakan service, subscription, dan summary.
 interface GroupApi {
+    // q mencari nama grup atau nama layanan
     @GET("groups")
-    suspend fun getGroups(): ApiResponse<List<Group>>
+    suspend fun getGroups(@Query("q") q: String? = null): ApiResponse<List<Group>>
 
     @GET("groups/{id}")
     suspend fun getGroup(@Path("id") id: Int): ApiResponse<Group>
@@ -24,6 +26,10 @@ interface GroupApi {
 
     @PUT("groups/{id}")
     suspend fun updateGroup(@Path("id") id: Int, @Body body: UpdateGroupRequest): ApiResponse<Group>
+
+    // Tanpa body. Semua anggota kembali BELUM_LUNAS; response berisi grup dengan summary terbaru.
+    @POST("groups/{id}/new-period")
+    suspend fun startNewPeriod(@Path("id") id: Int): ApiResponse<Group>
 
     @DELETE("groups/{id}")
     suspend fun deleteGroup(@Path("id") id: Int): ApiResponse<Unit>

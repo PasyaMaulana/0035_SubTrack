@@ -11,18 +11,18 @@ import java.util.Locale
 val LOCALE_INDONESIA: Locale = Locale.forLanguageTag("id-ID")
 
 // Angka dengan pemisah ribuan tanpa awalan Rp, contoh 186.000
-fun formatRibuan(nilai: Long): String =
-    NumberFormat.getIntegerInstance(LOCALE_INDONESIA).format(nilai)
+fun formatThousands(value: Long): String =
+    NumberFormat.getIntegerInstance(LOCALE_INDONESIA).format(value)
 
 // Rupiah untuk layar Composable, contoh Rp186.000 (awalan dari string format_rupiah)
 @Composable
-fun teksRupiah(nilai: Long): String =
-    stringResource(R.string.format_rupiah, formatRibuan(nilai))
+fun rupiahText(value: Long): String =
+    stringResource(R.string.format_rupiah, formatThousands(value))
 
 // Rupiah di luar Composable (misalnya ekspor CSV)
-fun Context.formatRupiah(nilai: Long): String =
-    getString(R.string.format_rupiah, formatRibuan(nilai))
+fun Context.formatRupiah(value: Long): String =
+    getString(R.string.format_rupiah, formatThousands(value))
 
 // Ubah input pengguna ("186.000" atau "186000") menjadi angka; null jika kosong/tidak valid
-fun angkaDariTeks(teks: String): Long? =
-    teks.filter { it.isDigit() }.takeIf { it.isNotEmpty() }?.toLongOrNull()
+fun numberFromText(text: String): Long? =
+    text.filter { it.isDigit() }.takeIf { it.isNotEmpty() }?.toLongOrNull()

@@ -11,11 +11,17 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 // Riwayat pembayaran, nested di bawah satu langganan
 interface PaymentApi {
+    // q mencari metode dan catatan, month berformat YYYY-MM. total di response tidak ikut terfilter.
     @GET("subscriptions/{subscriptionId}/payments")
-    suspend fun getPayments(@Path("subscriptionId") subscriptionId: Int): ApiResponse<PaymentList>
+    suspend fun getPayments(
+        @Path("subscriptionId") subscriptionId: Int,
+        @Query("q") q: String? = null,
+        @Query("month") month: String? = null
+    ): ApiResponse<PaymentList>
 
     @GET("subscriptions/{subscriptionId}/payments/{paymentId}")
     suspend fun getPayment(

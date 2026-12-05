@@ -10,17 +10,17 @@ import kotlinx.serialization.json.Json
 // Kontrak repository langganan milik user yang login
 interface SubscriptionRepository {
     // status dan q null = tanpa filter. q mencari berdasarkan nama layanan.
-    suspend fun daftarLangganan(status: SubscriptionStatus? = null, q: String? = null): HasilApi<List<Subscription>>
+    suspend fun subscriptionList(status: SubscriptionStatus? = null, q: String? = null): ApiResult<List<Subscription>>
 
-    suspend fun detailLangganan(id: Int): HasilApi<Subscription>
+    suspend fun subscriptionDetail(id: Int): ApiResult<Subscription>
 
-    suspend fun tambahLangganan(request: SubscriptionRequest): HasilApi<Subscription>
+    suspend fun addSubscription(request: SubscriptionRequest): ApiResult<Subscription>
 
     // Field null tidak diubah; untuk mengosongkan teks kirim ""
-    suspend fun ubahLangganan(id: Int, request: UpdateSubscriptionRequest): HasilApi<Subscription>
+    suspend fun updateSubscription(id: Int, request: UpdateSubscriptionRequest): ApiResult<Subscription>
 
     // Riwayat pembayaran ikut terhapus di server (CASCADE)
-    suspend fun hapusLangganan(id: Int): HasilApi<Unit>
+    suspend fun deleteSubscription(id: Int): ApiResult<Unit>
 }
 
 class NetworkSubscriptionRepository(
@@ -28,20 +28,20 @@ class NetworkSubscriptionRepository(
     private val json: Json
 ) : SubscriptionRepository {
 
-    override suspend fun daftarLangganan(status: SubscriptionStatus?, q: String?): HasilApi<List<Subscription>> =
-        panggilApi(json) {
+    override suspend fun subscriptionList(status: SubscriptionStatus?, q: String?): ApiResult<List<Subscription>> =
+        callApi(json) {
             subscriptionApi.getSubscriptions(status = status, q = q?.trim()?.ifEmpty { null })
         }
 
-    override suspend fun detailLangganan(id: Int): HasilApi<Subscription> =
-        panggilApi(json) { subscriptionApi.getSubscription(id) }
+    override suspend fun subscriptionDetail(id: Int): ApiResult<Subscription> =
+        callApi(json) { subscriptionApi.getSubscription(id) }
 
-    override suspend fun tambahLangganan(request: SubscriptionRequest): HasilApi<Subscription> =
-        panggilApi(json) { subscriptionApi.createSubscription(request) }
+    override suspend fun addSubscription(request: SubscriptionRequest): ApiResult<Subscription> =
+        callApi(json) { subscriptionApi.createSubscription(request) }
 
-    override suspend fun ubahLangganan(id: Int, request: UpdateSubscriptionRequest): HasilApi<Subscription> =
-        panggilApi(json) { subscriptionApi.updateSubscription(id, request) }
+    override suspend fun updateSubscription(id: Int, request: UpdateSubscriptionRequest): ApiResult<Subscription> =
+        callApi(json) { subscriptionApi.updateSubscription(id, request) }
 
-    override suspend fun hapusLangganan(id: Int): HasilApi<Unit> =
-        panggilApiTanpaData(json) { subscriptionApi.deleteSubscription(id) }
+    override suspend fun deleteSubscription(id: Int): ApiResult<Unit> =
+        callApiWithoutData(json) { subscriptionApi.deleteSubscription(id) }
 }

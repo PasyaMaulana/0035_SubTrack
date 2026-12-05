@@ -7,12 +7,12 @@ import okhttp3.Request
 import okhttp3.Response
 
 // Endpoint yang tidak memakai token
-private val ENDPOINT_PUBLIK = listOf("auth/register", "auth/login", "auth/refresh")
+private val PUBLIC_ENDPOINTS = listOf("auth/register", "auth/login", "auth/refresh")
 
 // true jika request menuju endpoint register, login, atau refresh
-fun Request.isEndpointPublik(): Boolean {
+fun Request.isPublicEndpoint(): Boolean {
     val path = url.encodedPath
-    return ENDPOINT_PUBLIK.any { path.endsWith(it) }
+    return PUBLIC_ENDPOINTS.any { path.endsWith(it) }
 }
 
 // Menambahkan header "Authorization: Bearer <accessToken>" ke setiap request yang butuh token
@@ -20,15 +20,15 @@ class AuthInterceptor(private val sessionManager: SessionManager) : Interceptor 
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (request.isEndpointPublik()) return chain.proceed(request)
+        if (request.isPublicEndpoint()) return chain.proceed(request)
 
         // OkHttp berjalan di thread background, jadi runBlocking aman di sini
-        val token = runBlocking { sessionManager.sesiSaatIni()?.accessToken }
+        val token = runBlocking { sessionManager.currentSession()?.accessToken }
         if (token == null) return chain.proceed(request)
 
-        val requestDenganToken = request.newBuilder()
+        val requestWithToken = request.newBuilder()
             .header("Authorization", "Bearer $token")
             .build()
-        return chain.proceed(requestDenganToken)
+        return chain.proceed(requestWithToken)
     }
 }

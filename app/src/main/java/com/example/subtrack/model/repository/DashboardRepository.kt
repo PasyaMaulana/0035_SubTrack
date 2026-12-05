@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 // Kontrak repository dashboard. Isi data berbeda per role (USER atau ADMIN), ditentukan server dari token.
 interface DashboardRepository {
     // hari = rentang hari ke depan untuk daftar tagihan terdekat (khusus USER)
-    suspend fun ringkasan(hari: Int): HasilApi<DashboardData>
+    suspend fun summary(days: Int): ApiResult<DashboardData>
 }
 
 class NetworkDashboardRepository(
@@ -15,6 +15,6 @@ class NetworkDashboardRepository(
     private val json: Json
 ) : DashboardRepository {
 
-    override suspend fun ringkasan(hari: Int): HasilApi<DashboardData> =
-        panggilApi(json) { dashboardApi.getDashboard(hari) }
+    override suspend fun summary(days: Int): ApiResult<DashboardData> =
+        callApi(json) { dashboardApi.getDashboard(days) }
 }

@@ -9,21 +9,26 @@ import kotlinx.serialization.json.Json
 
 // Kontrak repository catatan pembayaran. Semua operasi berada di bawah satu langganan.
 interface PaymentRepository {
-    // data: total semua pembayaran dan daftarnya (terbaru dulu)
-    suspend fun daftarPembayaran(idLangganan: Int): HasilApi<PaymentList>
+    // data: total semua pembayaran (tidak terpengaruh filter) dan daftarnya (terbaru dulu).
+    // q mencari metode dan catatan, month berformat YYYY-MM. Tanpa keduanya = semua pembayaran (dipakai ekspor CSV).
+    suspend fun paymentList(
+        subscriptionId: Int,
+        q: String? = null,
+        month: String? = null
+    ): ApiResult<PaymentList>
 
-    suspend fun detailPembayaran(idLangganan: Int, idPembayaran: Int): HasilApi<Payment>
+    suspend fun paymentDetail(subscriptionId: Int, paymentId: Int): ApiResult<Payment>
 
-    suspend fun tambahPembayaran(idLangganan: Int, request: PaymentRequest): HasilApi<Payment>
+    suspend fun addPayment(subscriptionId: Int, request: PaymentRequest): ApiResult<Payment>
 
     // Field null tidak diubah; untuk mengosongkan teks (termasuk foto bukti) kirim ""
-    suspend fun ubahPembayaran(
-        idLangganan: Int,
-        idPembayaran: Int,
+    suspend fun updatePayment(
+        subscriptionId: Int,
+        paymentId: Int,
         request: UpdatePaymentRequest
-    ): HasilApi<Payment>
+    ): ApiResult<Payment>
 
-    suspend fun hapusPembayaran(idLangganan: Int, idPembayaran: Int): HasilApi<Unit>
+    suspend fun deletePayment(subscriptionId: Int, paymentId: Int): ApiResult<Unit>
 }
 
 class NetworkPaymentRepository(
@@ -31,22 +36,22 @@ class NetworkPaymentRepository(
     private val json: Json
 ) : PaymentRepository {
 
-    override suspend fun daftarPembayaran(idLangganan: Int): HasilApi<PaymentList> =
-        panggilApi(json) { paymentApi.getPayments(idLangganan) }
+    override suspend fun paymentList(subscriptionId: Int, q: String?, month: String?): ApiResult<PaymentList> =
+        callApi(json) { paymentApi.getPayments(subscriptionId, q = q?.trim()?.ifEmpty { null }, month = month) }
 
-    override suspend fun detailPembayaran(idLangganan: Int, idPembayaran: Int): HasilApi<Payment> =
-        panggilApi(json) { paymentApi.getPayment(idLangganan, idPembayaran) }
+    override suspend fun paymentDetail(subscriptionId: Int, paymentId: Int): ApiResult<Payment> =
+        callApi(json) { paymentApi.getPayment(subscriptionId, paymentId) }
 
-    override suspend fun tambahPembayaran(idLangganan: Int, request: PaymentRequest): HasilApi<Payment> =
-        panggilApi(json) { paymentApi.createPayment(idLangganan, request) }
+    override suspend fun addPayment(subscriptionId: Int, request: PaymentRequest): ApiResult<Payment> =
+        callApi(json) { paymentApi.createPayment(subscriptionId, request) }
 
-    override suspend fun ubahPembayaran(
-        idLangganan: Int,
-        idPembayaran: Int,
+    override suspend fun updatePayment(
+        subscriptionId: Int,
+        paymentId: Int,
         request: UpdatePaymentRequest
-    ): HasilApi<Payment> =
-        panggilApi(json) { paymentApi.updatePayment(idLangganan, idPembayaran, request) }
+    ): ApiResult<Payment> =
+        callApi(json) { paymentApi.updatePayment(subscriptionId, paymentId, request) }
 
-    override suspend fun hapusPembayaran(idLangganan: Int, idPembayaran: Int): HasilApi<Unit> =
-        panggilApiTanpaData(json) { paymentApi.deletePayment(idLangganan, idPembayaran) }
+    override suspend fun deletePayment(subscriptionId: Int, paymentId: Int): ApiResult<Unit> =
+        callApiWithoutData(json) { paymentApi.deletePayment(subscriptionId, paymentId) }
 }

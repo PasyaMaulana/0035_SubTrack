@@ -14,16 +14,16 @@ import kotlinx.serialization.json.jsonObject
 // Kontrak repository katalog layanan yang dipakai ViewModel
 interface ServiceRepository {
     // q dan category null = tanpa filter
-    suspend fun daftarLayanan(q: String? = null, category: Category? = null): HasilApi<List<Service>>
+    suspend fun serviceList(q: String? = null, category: Category? = null): ApiResult<List<Service>>
 
-    suspend fun detailLayanan(id: Int): HasilApi<Service>
+    suspend fun serviceDetail(id: Int): ApiResult<Service>
 
-    suspend fun tambahLayanan(request: ServiceRequest): HasilApi<Service>
+    suspend fun addService(request: ServiceRequest): ApiResult<Service>
 
     // Field null tidak diubah. websiteUrl = "" berarti URL dikosongkan.
-    suspend fun ubahLayanan(id: Int, request: UpdateServiceRequest): HasilApi<Service>
+    suspend fun updateService(id: Int, request: UpdateServiceRequest): ApiResult<Service>
 
-    suspend fun hapusLayanan(id: Int): HasilApi<Unit>
+    suspend fun deleteService(id: Int): ApiResult<Unit>
 }
 
 class NetworkServiceRepository(
@@ -31,25 +31,25 @@ class NetworkServiceRepository(
     private val json: Json
 ) : ServiceRepository {
 
-    override suspend fun daftarLayanan(q: String?, category: Category?): HasilApi<List<Service>> =
-        panggilApi(json) { serviceApi.getServices(q = q?.trim()?.ifEmpty { null }, category = category) }
+    override suspend fun serviceList(q: String?, category: Category?): ApiResult<List<Service>> =
+        callApi(json) { serviceApi.getServices(q = q?.trim()?.ifEmpty { null }, category = category) }
 
-    override suspend fun detailLayanan(id: Int): HasilApi<Service> =
-        panggilApi(json) { serviceApi.getService(id) }
+    override suspend fun serviceDetail(id: Int): ApiResult<Service> =
+        callApi(json) { serviceApi.getService(id) }
 
-    override suspend fun tambahLayanan(request: ServiceRequest): HasilApi<Service> =
-        panggilApi(json) { serviceApi.createService(request) }
+    override suspend fun addService(request: ServiceRequest): ApiResult<Service> =
+        callApi(json) { serviceApi.createService(request) }
 
-    override suspend fun ubahLayanan(id: Int, request: UpdateServiceRequest): HasilApi<Service> =
-        panggilApi(json) { serviceApi.updateService(id, bodyUbah(request)) }
+    override suspend fun updateService(id: Int, request: UpdateServiceRequest): ApiResult<Service> =
+        callApi(json) { serviceApi.updateService(id, updateBody(request)) }
 
-    override suspend fun hapusLayanan(id: Int): HasilApi<Unit> =
-        panggilApiTanpaData(json) { serviceApi.deleteService(id) }
+    override suspend fun deleteService(id: Int): ApiResult<Unit> =
+        callApiWithoutData(json) { serviceApi.deleteService(id) }
 
     // Server memvalidasi website_url sebagai URL, jadi "" ditolak. Untuk mengosongkan URL
     // harus dikirim null secara eksplisit, padahal Json (explicitNulls = false) membuang null.
     // Karena itu body diubah ke JsonObject lalu website_url diganti JsonNull.
-    private fun bodyUbah(request: UpdateServiceRequest): JsonObject {
+    private fun updateBody(request: UpdateServiceRequest): JsonObject {
         val body = json.encodeToJsonElement(request).jsonObject
         return if (request.websiteUrl == "") JsonObject(body + (FIELD_WEBSITE to JsonNull)) else body
     }

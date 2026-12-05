@@ -19,34 +19,34 @@ class TokenAuthenticator(
 
     override fun authenticate(route: Route?, response: Response): Request? {
         // 401 dari login/register/refresh berarti kredensial salah, bukan token habis
-        if (response.request.isEndpointPublik()) return null
+        if (response.request.isPublicEndpoint()) return null
 
         // Batas percobaan: jika request ini sudah pernah diulang, berhenti
-        if (jumlahPercobaan(response) >= BATAS_PERCOBAAN) return null
+        if (attemptCount(response) >= MAX_ATTEMPTS) return null
 
         // synchronized: jika beberapa request 401 bersamaan, refresh hanya dilakukan sekali
         synchronized(this) {
-            val sesi = runBlocking { sessionManager.sesiSaatIni() } ?: return null
+            val session = runBlocking { sessionManager.currentSession() } ?: return null
 
             // Token sudah diperbarui oleh request lain, cukup ulang dengan token terbaru
-            val tokenLama = response.request.header("Authorization")?.removePrefix("Bearer ")
-            if (tokenLama != sesi.accessToken) {
-                return response.request.denganToken(sesi.accessToken)
+            val oldToken = response.request.header("Authorization")?.removePrefix("Bearer ")
+            if (oldToken != session.accessToken) {
+                return response.request.withToken(session.accessToken)
             }
 
             return try {
-                val hasil = runBlocking { refreshApi.refresh(RefreshRequest(sesi.refreshToken)) }
-                val token = hasil.data
-                if (hasil.success && token != null) {
-                    runBlocking { sessionManager.simpanToken(token.accessToken, token.refreshToken) }
-                    response.request.denganToken(token.accessToken)
+                val result = runBlocking { refreshApi.refresh(RefreshRequest(session.refreshToken)) }
+                val token = result.data
+                if (result.success && token != null) {
+                    runBlocking { sessionManager.saveToken(token.accessToken, token.refreshToken) }
+                    response.request.withToken(token.accessToken)
                 } else {
-                    runBlocking { sessionManager.hapusSesi() }
+                    runBlocking { sessionManager.clearSession() }
                     null
                 }
             } catch (e: HttpException) {
                 // Refresh token ditolak server (kedaluwarsa/dicabut) -> sesi dihapus, kembali ke login
-                runBlocking { sessionManager.hapusSesi() }
+                runBlocking { sessionManager.clearSession() }
                 null
             } catch (e: IOException) {
                 // Gangguan jaringan: sesi dipertahankan, error ditampilkan oleh layar
@@ -59,20 +59,20 @@ class TokenAuthenticator(
     }
 
     // Menghitung berapa kali request ini sudah dicoba (rantai priorResponse)
-    private fun jumlahPercobaan(response: Response): Int {
-        var jumlah = 1
-        var sebelumnya = response.priorResponse
-        while (sebelumnya != null) {
-            jumlah++
-            sebelumnya = sebelumnya.priorResponse
+    private fun attemptCount(response: Response): Int {
+        var count = 1
+        var previous = response.priorResponse
+        while (previous != null) {
+            count++
+            previous = previous.priorResponse
         }
-        return jumlah
+        return count
     }
 
-    private fun Request.denganToken(token: String): Request =
+    private fun Request.withToken(token: String): Request =
         newBuilder().header("Authorization", "Bearer $token").build()
 
     private companion object {
-        const val BATAS_PERCOBAAN = 2
+        const val MAX_ATTEMPTS = 2
     }
 }

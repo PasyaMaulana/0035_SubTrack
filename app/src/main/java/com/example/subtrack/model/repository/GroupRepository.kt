@@ -8,18 +8,22 @@ import kotlinx.serialization.json.Json
 
 // Kontrak repository grup patungan milik user yang login
 interface GroupRepository {
-    // Setiap grup menyertakan service, subscription, dan summary iuran
-    suspend fun daftarGrup(): HasilApi<List<Group>>
+    // Setiap grup menyertakan service, subscription, dan summary iuran.
+    // q mencari nama grup atau nama layanan; null atau kosong = semua grup.
+    suspend fun groupList(q: String? = null): ApiResult<List<Group>>
 
-    suspend fun detailGrup(id: Int): HasilApi<Group>
+    suspend fun groupDetail(id: Int): ApiResult<Group>
 
-    suspend fun tambahGrup(request: GroupRequest): HasilApi<Group>
+    suspend fun addGroup(request: GroupRequest): ApiResult<Group>
 
     // Field null tidak diubah; untuk mengosongkan teks kirim ""
-    suspend fun ubahGrup(id: Int, request: UpdateGroupRequest): HasilApi<Group>
+    suspend fun updateGroup(id: Int, request: UpdateGroupRequest): ApiResult<Group>
+
+    // Mulai periode iuran baru: semua anggota jadi BELUM_LUNAS dan tanggal bayarnya dikosongkan
+    suspend fun startNewPeriod(id: Int): ApiResult<Group>
 
     // Semua anggota grup ikut terhapus di server (CASCADE)
-    suspend fun hapusGrup(id: Int): HasilApi<Unit>
+    suspend fun deleteGroup(id: Int): ApiResult<Unit>
 }
 
 class NetworkGroupRepository(
@@ -27,18 +31,21 @@ class NetworkGroupRepository(
     private val json: Json
 ) : GroupRepository {
 
-    override suspend fun daftarGrup(): HasilApi<List<Group>> =
-        panggilApi(json) { groupApi.getGroups() }
+    override suspend fun groupList(q: String?): ApiResult<List<Group>> =
+        callApi(json) { groupApi.getGroups(q = q?.trim()?.ifEmpty { null }) }
 
-    override suspend fun detailGrup(id: Int): HasilApi<Group> =
-        panggilApi(json) { groupApi.getGroup(id) }
+    override suspend fun groupDetail(id: Int): ApiResult<Group> =
+        callApi(json) { groupApi.getGroup(id) }
 
-    override suspend fun tambahGrup(request: GroupRequest): HasilApi<Group> =
-        panggilApi(json) { groupApi.createGroup(request) }
+    override suspend fun addGroup(request: GroupRequest): ApiResult<Group> =
+        callApi(json) { groupApi.createGroup(request) }
 
-    override suspend fun ubahGrup(id: Int, request: UpdateGroupRequest): HasilApi<Group> =
-        panggilApi(json) { groupApi.updateGroup(id, request) }
+    override suspend fun updateGroup(id: Int, request: UpdateGroupRequest): ApiResult<Group> =
+        callApi(json) { groupApi.updateGroup(id, request) }
 
-    override suspend fun hapusGrup(id: Int): HasilApi<Unit> =
-        panggilApiTanpaData(json) { groupApi.deleteGroup(id) }
+    override suspend fun startNewPeriod(id: Int): ApiResult<Group> =
+        callApi(json) { groupApi.startNewPeriod(id) }
+
+    override suspend fun deleteGroup(id: Int): ApiResult<Unit> =
+        callApiWithoutData(json) { groupApi.deleteGroup(id) }
 }

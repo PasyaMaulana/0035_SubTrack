@@ -26,8 +26,8 @@ import com.example.subtrack.model.repository.NetworkSubscriptionRepository
 import com.example.subtrack.model.repository.PaymentRepository
 import com.example.subtrack.model.repository.ServiceRepository
 import com.example.subtrack.model.repository.SubscriptionRepository
-import com.example.subtrack.util.EksporCsv
-import com.example.subtrack.util.PenyimpananFotoBukti
+import com.example.subtrack.util.CsvExporter
+import com.example.subtrack.util.ProofPhotoStorage
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -58,10 +58,10 @@ interface AppContainer {
     val dashboardRepository: DashboardRepository
 
     // Penyimpanan foto bukti pembayaran di filesDir/bukti/
-    val penyimpananFotoBukti: PenyimpananFotoBukti
+    val proofPhotoStorage: ProofPhotoStorage
 
     // Pembuat laporan CSV di cacheDir/laporan/
-    val eksporCsv: EksporCsv
+    val csvExporter: CsvExporter
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -78,10 +78,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     // Client dasar: timeout + logging (hanya di build debug)
-    private val clientDasar: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(TIMEOUT_DETIK, TimeUnit.SECONDS)
-        .readTimeout(TIMEOUT_DETIK, TimeUnit.SECONDS)
-        .writeTimeout(TIMEOUT_DETIK, TimeUnit.SECONDS)
+    private val baseClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .apply {
             if (BuildConfig.DEBUG) {
                 addInterceptor(HttpLoggingInterceptor().apply {
@@ -91,24 +91,24 @@ class DefaultAppContainer(context: Context) : AppContainer {
         }
         .build()
 
-    private fun buatRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder()
+    private fun createRetrofit(client: OkHttpClient): Retrofit = Retrofit.Builder()
         .baseUrl(BuildConfig.BASE_URL)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
 
     // Retrofit khusus refresh token: tanpa AuthInterceptor dan tanpa authenticator
-    private val refreshApi: AuthApi by lazy { buatRetrofit(clientDasar).create<AuthApi>() }
+    private val refreshApi: AuthApi by lazy { createRetrofit(baseClient).create<AuthApi>() }
 
     // Client utama: tambah header Bearer dan refresh otomatis saat 401
-    private val clientUtama: OkHttpClient by lazy {
-        clientDasar.newBuilder()
+    private val mainClient: OkHttpClient by lazy {
+        baseClient.newBuilder()
             .addInterceptor(AuthInterceptor(sessionManager))
             .authenticator(TokenAuthenticator(sessionManager, refreshApi))
             .build()
     }
 
-    private val retrofit: Retrofit by lazy { buatRetrofit(clientUtama) }
+    private val retrofit: Retrofit by lazy { createRetrofit(mainClient) }
 
     override val authApi: AuthApi by lazy { retrofit.create<AuthApi>() }
     override val serviceApi: ServiceApi by lazy { retrofit.create<ServiceApi>() }
@@ -140,11 +140,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
         NetworkDashboardRepository(dashboardApi, json)
     }
 
-    override val penyimpananFotoBukti = PenyimpananFotoBukti(context)
+    override val proofPhotoStorage = ProofPhotoStorage(context)
 
-    override val eksporCsv = EksporCsv(context)
+    override val csvExporter = CsvExporter(context)
 
     private companion object {
-        const val TIMEOUT_DETIK = 30L
+        const val TIMEOUT_SECONDS = 30L
     }
 }

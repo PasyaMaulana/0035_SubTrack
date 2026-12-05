@@ -1,5 +1,6 @@
 package com.example.subtrack.model.repository
 
+import com.example.subtrack.model.dto.DuesStatus
 import com.example.subtrack.model.dto.Member
 import com.example.subtrack.model.dto.MemberRequest
 import com.example.subtrack.model.dto.UpdateMemberRequest
@@ -8,19 +9,20 @@ import kotlinx.serialization.json.Json
 
 // Kontrak repository anggota grup patungan. Semua operasi berada di bawah satu grup.
 interface MemberRepository {
-    // Diurutkan server berdasarkan nama anggota
-    suspend fun daftarAnggota(idGrup: Int): HasilApi<List<Member>>
+    // Diurutkan server berdasarkan nama anggota.
+    // q mencari nama anggota (kosong = semua), status null = semua status.
+    suspend fun memberList(groupId: Int, q: String? = null, status: DuesStatus? = null): ApiResult<List<Member>>
 
-    suspend fun detailAnggota(idGrup: Int, idAnggota: Int): HasilApi<Member>
+    suspend fun memberDetail(groupId: Int, memberId: Int): ApiResult<Member>
 
     // share_amount null = server membagi rata total biaya. Grup penuh -> 409.
-    suspend fun tambahAnggota(idGrup: Int, request: MemberRequest): HasilApi<Member>
+    suspend fun addMember(groupId: Int, request: MemberRequest): ApiResult<Member>
 
     // Field null tidak diubah; untuk mengosongkan teks kirim "".
     // Dipakai juga untuk menandai LUNAS / BELUM_LUNAS (server menyelaraskan paid_at).
-    suspend fun ubahAnggota(idGrup: Int, idAnggota: Int, request: UpdateMemberRequest): HasilApi<Member>
+    suspend fun updateMember(groupId: Int, memberId: Int, request: UpdateMemberRequest): ApiResult<Member>
 
-    suspend fun hapusAnggota(idGrup: Int, idAnggota: Int): HasilApi<Unit>
+    suspend fun deleteMember(groupId: Int, memberId: Int): ApiResult<Unit>
 }
 
 class NetworkMemberRepository(
@@ -28,18 +30,18 @@ class NetworkMemberRepository(
     private val json: Json
 ) : MemberRepository {
 
-    override suspend fun daftarAnggota(idGrup: Int): HasilApi<List<Member>> =
-        panggilApi(json) { memberApi.getMembers(idGrup) }
+    override suspend fun memberList(groupId: Int, q: String?, status: DuesStatus?): ApiResult<List<Member>> =
+        callApi(json) { memberApi.getMembers(groupId, q = q?.trim()?.ifEmpty { null }, status = status) }
 
-    override suspend fun detailAnggota(idGrup: Int, idAnggota: Int): HasilApi<Member> =
-        panggilApi(json) { memberApi.getMember(idGrup, idAnggota) }
+    override suspend fun memberDetail(groupId: Int, memberId: Int): ApiResult<Member> =
+        callApi(json) { memberApi.getMember(groupId, memberId) }
 
-    override suspend fun tambahAnggota(idGrup: Int, request: MemberRequest): HasilApi<Member> =
-        panggilApi(json) { memberApi.createMember(idGrup, request) }
+    override suspend fun addMember(groupId: Int, request: MemberRequest): ApiResult<Member> =
+        callApi(json) { memberApi.createMember(groupId, request) }
 
-    override suspend fun ubahAnggota(idGrup: Int, idAnggota: Int, request: UpdateMemberRequest): HasilApi<Member> =
-        panggilApi(json) { memberApi.updateMember(idGrup, idAnggota, request) }
+    override suspend fun updateMember(groupId: Int, memberId: Int, request: UpdateMemberRequest): ApiResult<Member> =
+        callApi(json) { memberApi.updateMember(groupId, memberId, request) }
 
-    override suspend fun hapusAnggota(idGrup: Int, idAnggota: Int): HasilApi<Unit> =
-        panggilApiTanpaData(json) { memberApi.deleteMember(idGrup, idAnggota) }
+    override suspend fun deleteMember(groupId: Int, memberId: Int): ApiResult<Unit> =
+        callApiWithoutData(json) { memberApi.deleteMember(groupId, memberId) }
 }
