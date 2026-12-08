@@ -10,60 +10,76 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-// Skema warna terang dari palet di Color.kt
-private val SkemaTerang = lightColorScheme(
-    primary = BiruPrimer,
-    onPrimary = PadaPrimer,
-    primaryContainer = BiruPrimerKontainer,
-    onPrimaryContainer = PadaPrimerKontainer,
-    secondary = TealSekunder,
-    onSecondary = PadaSekunder,
-    secondaryContainer = TealSekunderKontainer,
-    onSecondaryContainer = PadaSekunderKontainer,
-    tertiary = OranyeTersier,
-    onTertiary = PadaTersier,
-    tertiaryContainer = OranyeTersierKontainer,
-    onTertiaryContainer = PadaTersierKontainer,
-    error = MerahError,
-    onError = PadaError,
-    errorContainer = MerahErrorKontainer,
-    onErrorContainer = PadaErrorKontainer,
-    background = LatarTerang,
-    onBackground = PadaLatarTerang,
-    surface = LatarTerang,
-    onSurface = PadaLatarTerang,
-    surfaceVariant = PermukaanVarianTerang,
-    onSurfaceVariant = PadaPermukaanVarianTerang,
-    outline = GarisTerang,
-    outlineVariant = GarisVarianTerang
+// Skema warna terang. surface = latar biru sangat muda, surfaceContainerLowest = putih untuk kartu.
+private val LightColorScheme = lightColorScheme(
+    primary = Blue,
+    onPrimary = OnBlue,
+    primaryContainer = BlueContainer,
+    onPrimaryContainer = OnBlueContainer,
+    secondary = Ink,
+    onSecondary = OnInk,
+    secondaryContainer = InkContainer,
+    onSecondaryContainer = OnInkContainer,
+    tertiary = Mint,
+    onTertiary = OnMint,
+    tertiaryContainer = MintContainer,
+    onTertiaryContainer = OnMintContainer,
+    error = ErrorRed,
+    onError = OnError,
+    errorContainer = ErrorRedContainer,
+    onErrorContainer = OnErrorContainer,
+    background = BackgroundLight,
+    onBackground = TextPrimaryLight,
+    surface = BackgroundLight,
+    onSurface = TextPrimaryLight,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = TextSecondaryLight,
+    surfaceTint = Blue,
+    surfaceBright = CardWhite,
+    surfaceDim = ContainerHighestLight,
+    surfaceContainerLowest = CardWhite,
+    surfaceContainerLow = CardWhite,
+    surfaceContainer = ContainerLight,
+    surfaceContainerHigh = ContainerHighLight,
+    surfaceContainerHighest = ContainerHighestLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight
 )
 
-// Skema warna gelap dari palet di Color.kt
-private val SkemaGelap = darkColorScheme(
-    primary = BiruPrimerGelap,
-    onPrimary = PadaPrimerGelap,
-    primaryContainer = BiruPrimerKontainerGelap,
-    onPrimaryContainer = PadaPrimerKontainerGelap,
-    secondary = TealSekunderGelap,
-    onSecondary = PadaSekunderGelap,
-    secondaryContainer = TealSekunderKontainerGelap,
-    onSecondaryContainer = PadaSekunderKontainerGelap,
-    tertiary = OranyeTersierGelap,
-    onTertiary = PadaTersierGelap,
-    tertiaryContainer = OranyeTersierKontainerGelap,
-    onTertiaryContainer = PadaTersierKontainerGelap,
-    error = MerahErrorGelap,
-    onError = PadaErrorGelap,
-    errorContainer = MerahErrorKontainerGelap,
-    onErrorContainer = PadaErrorKontainerGelap,
-    background = LatarGelap,
-    onBackground = PadaLatarGelap,
-    surface = LatarGelap,
-    onSurface = PadaLatarGelap,
-    surfaceVariant = PermukaanVarianGelap,
-    onSurfaceVariant = PadaPermukaanVarianGelap,
-    outline = GarisGelap,
-    outlineVariant = GarisVarianGelap
+// Skema warna gelap dengan struktur yang sama
+private val DarkColorScheme = darkColorScheme(
+    primary = BlueDark,
+    onPrimary = OnBlueDark,
+    primaryContainer = BlueContainerDark,
+    onPrimaryContainer = OnBlueContainerDark,
+    secondary = InkDark,
+    onSecondary = OnInkDark,
+    secondaryContainer = InkContainerDark,
+    onSecondaryContainer = OnInkContainerDark,
+    tertiary = MintDark,
+    onTertiary = OnMintDark,
+    tertiaryContainer = MintContainerDark,
+    onTertiaryContainer = OnMintContainerDark,
+    error = ErrorRedDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorRedContainerDark,
+    onErrorContainer = OnErrorContainerDark,
+    background = BackgroundDark,
+    onBackground = TextPrimaryDark,
+    surface = BackgroundDark,
+    onSurface = TextPrimaryDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = TextSecondaryDark,
+    surfaceTint = BlueDark,
+    surfaceBright = ContainerHighestDark,
+    surfaceDim = BackgroundDark,
+    surfaceContainerLowest = CardDark,
+    surfaceContainerLow = CardDark,
+    surfaceContainer = ContainerDark,
+    surfaceContainerHigh = ContainerHighDark,
+    surfaceContainerHighest = ContainerHighestDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark
 )
 
 // Tema aplikasi. Default memakai palet SubTrack (dynamicColor = false)
@@ -80,13 +96,14 @@ fun SubTrackTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> SkemaGelap
-        else -> SkemaTerang
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = AppShapes,
         content = content
     )
 }

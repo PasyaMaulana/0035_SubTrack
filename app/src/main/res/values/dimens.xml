@@ -1,34 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Padding (jarak di dalam komponen/layar) -->
+    <dimen name="padding_none">0dp</dimen>
     <dimen name="padding_extra_small">4dp</dimen>
     <dimen name="padding_small">8dp</dimen>
     <dimen name="padding_medium">16dp</dimen>
     <dimen name="padding_large">24dp</dimen>
-    <dimen name="padding_extra_large">32dp</dimen>
 
     <!-- Spacing (jarak antarkomponen, dipakai di Spacer / Arrangement.spacedBy) -->
     <dimen name="spacing_extra_small">4dp</dimen>
     <dimen name="spacing_small">8dp</dimen>
     <dimen name="spacing_medium">12dp</dimen>
     <dimen name="spacing_large">16dp</dimen>
-    <dimen name="spacing_extra_large">24dp</dimen>
 
     <!-- Ukuran ikon -->
     <dimen name="icon_small">16dp</dimen>
     <dimen name="icon_medium">24dp</dimen>
     <dimen name="icon_large">40dp</dimen>
     <dimen name="icon_extra_large">64dp</dimen>
-    <dimen name="logo_size">96dp</dimen>
+    <!-- Kotak logo di header login -->
+    <dimen name="logo_tile_size">76dp</dimen>
+    <dimen name="logo_tile_padding">9dp</dimen>
+    <dimen name="logo_tile_radius">20dp</dimen>
+    <dimen name="logo_size_small">32dp</dimen>
+    <dimen name="logo_size_medium">48dp</dimen>
+
+    <!-- Skeleton loading -->
+    <dimen name="skeleton_text">14dp</dimen>
+    <dimen name="skeleton_title">18dp</dimen>
+    <dimen name="skeleton_headline">28dp</dimen>
+    <dimen name="skeleton_stat_height">96dp</dimen>
+    <dimen name="skeleton_section_height">140dp</dimen>
 
     <!-- Radius sudut -->
+    <dimen name="radius_extra_small">4dp</dimen>
     <dimen name="radius_small">8dp</dimen>
     <dimen name="radius_medium">12dp</dimen>
-    <dimen name="radius_large">16dp</dimen>
+    <dimen name="radius_large">24dp</dimen>
     <dimen name="radius_extra_large">28dp</dimen>
 
+    <!-- Jarak gerak animasi -->
+    <dimen name="motion_page_offset">8dp</dimen>
+
     <!-- Ukuran komponen lain -->
-    <dimen name="elevation_card">2dp</dimen>
     <dimen name="border_width">1dp</dimen>
     <dimen name="button_height">48dp</dimen>
     <dimen name="progress_size">48dp</dimen>
@@ -36,7 +50,13 @@
     <dimen name="progress_bar_height">8dp</dimen>
     <!-- Bar horizontal pengeluaran per kategori di dashboard -->
     <dimen name="chart_bar_height">12dp</dimen>
+    <!-- Baris kotak kuota anggota di kartu grup -->
+    <dimen name="quota_box_height">14dp</dimen>
     <dimen name="avatar_size">72dp</dimen>
+    <!-- Tinggi navigasi bawah -->
+    <dimen name="nav_bar_height">72dp</dimen>
+    <!-- Kotak inisial layanan dan anggota di daftar -->
+    <dimen name="avatar_size_small">44dp</dimen>
     <dimen name="proof_image_height">200dp</dimen>
     <dimen name="form_max_width">480dp</dimen>
     <dimen name="status_view_max_width">360dp</dimen>

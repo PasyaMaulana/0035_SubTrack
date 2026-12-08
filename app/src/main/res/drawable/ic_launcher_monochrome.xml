@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versi satu warna untuk themed icon (Android 13+). Bentuk dan skala sama dengan
+     ic_launcher_foreground; sistem mewarnai ulang sesuai tema pengguna. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <group
+        android:pivotX="48"
+        android:pivotY="48"
+        android:scaleX="0.72"
+        android:scaleY="0.72">
+        <path
+            android:pathData="M64.00 32.00A16 16 0 0 0 50.50 16.20"
+            android:strokeWidth="13"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M45.50 16.20A16 16 0 0 0 32.20 29.50"
+            android:strokeWidth="13"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M32.20 34.50A16 16 0 0 0 48.00 48.00A16 16 0 0 1 63.80 61.50"
+            android:strokeWidth="13"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M63.80 66.50A16 16 0 0 1 50.50 79.80"
+            android:strokeWidth="13"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M45.50 79.80A16 16 0 0 1 32.00 64.00"
+            android:strokeWidth="13"
+            android:strokeColor="#FFFFFFFF" />
+    </group>
+</vector>

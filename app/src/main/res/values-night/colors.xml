@@ -3,30 +3,39 @@
     <!-- Versi mode gelap dari warna status, otomatis dipilih Android saat tema gelap -->
 
     <!-- Status iuran anggota -->
-    <color name="status_lunas">#FF8FD9A4</color>
-    <color name="status_lunas_container">#FF0F4D24</color>
-    <color name="status_belum_lunas">#FFFFB4AB</color>
-    <color name="status_belum_lunas_container">#FF7A1A14</color>
+    <color name="status_paid">#FF7FDDB8</color>
+    <color name="status_paid_container">#FF14463A</color>
+    <color name="status_unpaid">#FFF3B98C</color>
+    <color name="status_unpaid_container">#FF4A2D14</color>
 
     <!-- Status langganan -->
-    <color name="status_aktif">#FF8FD9A4</color>
-    <color name="status_aktif_container">#FF0F4D24</color>
-    <color name="status_dijeda">#FFFFCF70</color>
-    <color name="status_dijeda_container">#FF5C3C00</color>
-    <color name="status_dibatalkan">#FFC4C7CC</color>
-    <color name="status_dibatalkan_container">#FF3C3F43</color>
+    <color name="status_active">#FF7FDDB8</color>
+    <color name="status_active_container">#FF14463A</color>
+    <color name="status_paused">#FFFCD34D</color>
+    <color name="status_paused_container">#FF46320A</color>
+    <color name="status_cancelled">#FFB9C4DA</color>
+    <color name="status_cancelled_container">#FF2F3454</color>
 
     <!-- Kategori layanan (warna bar pengeluaran per kategori di dashboard) -->
-    <color name="kategori_streaming_video">#FFFF8A80</color>
-    <color name="kategori_musik">#FF7DDBA3</color>
-    <color name="kategori_cloud_storage">#FF8AB4F8</color>
-    <color name="kategori_produktivitas">#FFFFC966</color>
-    <color name="kategori_gaming">#FFC9A6F5</color>
-    <color name="kategori_lainnya">#FFB0B6BF</color>
+    <color name="category_streaming_video">#FFF08A9C</color>
+    <color name="category_music">#FF5FCBA3</color>
+    <color name="category_cloud_storage">#FF7FAEF7</color>
+    <color name="category_productivity">#FFF0B765</color>
+    <color name="category_gaming">#FFAC97F5</color>
+    <color name="category_other">#FF94A3BF</color>
 
     <!-- Chip peran akun di halaman profil -->
-    <color name="role_admin">#FFD0BCFF</color>
-    <color name="role_admin_container">#FF4A2A85</color>
-    <color name="role_user">#FFAAC7FF</color>
-    <color name="role_user_container">#FF0F3F78</color>
+    <color name="role_admin">#FFC4B5FD</color>
+    <color name="role_admin_container">#FF3A2A66</color>
+    <color name="role_user">#FFDCE9FB</color>
+    <color name="role_user_container">#FF2B3A6B</color>
+
+    <!-- Urgensi tagihan di dashboard (versi gelap, lebih terang supaya kontras) -->
+    <color name="bill_due_soon">#FFFCD34D</color>
+    <color name="bill_due_urgent">#FFFCA5A5</color>
+    <color name="bill_due_soon_container">#FF46320A</color>
+    <color name="bill_due_urgent_container">#FF4A1818</color>
+
+    <!-- Latar jendela sebelum Compose menggambar layar; sama dengan latar tema gelap -->
+    <color name="window_background">#FF101122</color>
 </resources>

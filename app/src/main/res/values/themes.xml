@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.SubTrack" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Tema jendela aplikasi (mode terang). Isi layar digambar Compose lewat SubTrackTheme;
+         windowBackground disamakan dengan latar tema supaya tidak ada kilasan warna lain. -->
+    <style name="Theme.SubTrack" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

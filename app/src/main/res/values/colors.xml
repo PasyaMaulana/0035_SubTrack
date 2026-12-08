@@ -1,33 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Warna khusus aplikasi, dipakai lewat colorResource(R.color.xxx).
-         "status_x" untuk teks/ikon, "status_x_container" untuk latar chip/badge. -->
+         "status_x" untuk teks/ikon, "status_x_container" untuk latar chip/badge.
+         Nada lembut agar serasi dengan palet biru SubTrack. -->
 
     <!-- Status iuran anggota -->
-    <color name="status_lunas">#FF1B7F3B</color>
-    <color name="status_lunas_container">#FFD4F5DC</color>
-    <color name="status_belum_lunas">#FFB3261E</color>
-    <color name="status_belum_lunas_container">#FFFFDAD6</color>
+    <color name="status_paid">#FF146B4D</color>
+    <color name="status_paid_container">#FFD5F2E6</color>
+    <color name="status_unpaid">#FF9A4708</color>
+    <color name="status_unpaid_container">#FFFDEBDC</color>
 
     <!-- Status langganan -->
-    <color name="status_aktif">#FF1B7F3B</color>
-    <color name="status_aktif_container">#FFD4F5DC</color>
-    <color name="status_dijeda">#FF8A5A00</color>
-    <color name="status_dijeda_container">#FFFFE8B8</color>
-    <color name="status_dibatalkan">#FF5F6368</color>
-    <color name="status_dibatalkan_container">#FFE3E3E6</color>
+    <color name="status_active">#FF146B4D</color>
+    <color name="status_active_container">#FFD5F2E6</color>
+    <color name="status_paused">#FFB45309</color>
+    <color name="status_paused_container">#FFFEF3E2</color>
+    <color name="status_cancelled">#FF4B5873</color>
+    <color name="status_cancelled_container">#FFE9F0FA</color>
 
-    <!-- Kategori layanan (warna bar pengeluaran per kategori di dashboard) -->
-    <color name="kategori_streaming_video">#FFD93F3F</color>
-    <color name="kategori_musik">#FF1E9E5A</color>
-    <color name="kategori_cloud_storage">#FF2F6FD6</color>
-    <color name="kategori_produktivitas">#FFE08A00</color>
-    <color name="kategori_gaming">#FF8A4FD3</color>
-    <color name="kategori_lainnya">#FF6B7280</color>
+    <!-- Kotak kuota anggota di kartu grup, sama dengan versi web -->
+    <color name="quota_paid">#FF7FDDB8</color>
+    <color name="quota_unpaid">#FFF3B98C</color>
+
+    <!-- Kategori layanan (bar pengeluaran di dashboard dan kotak inisial layanan) -->
+    <color name="category_streaming_video">#FFE5677D</color>
+    <color name="category_music">#FF2FA37C</color>
+    <color name="category_cloud_storage">#FF4A86E8</color>
+    <color name="category_productivity">#FFE09A3C</color>
+    <color name="category_gaming">#FF8A6FE8</color>
+    <color name="category_other">#FF8595B0</color>
 
     <!-- Chip peran akun di halaman profil -->
-    <color name="role_admin">#FF6A3FB5</color>
-    <color name="role_admin_container">#FFEADDFF</color>
-    <color name="role_user">#FF1F5FA8</color>
-    <color name="role_user_container">#FFD6E4FF</color>
+    <color name="role_admin">#FF6D28D9</color>
+    <color name="role_admin_container">#FFF3EEFF</color>
+    <color name="role_user">#FF222154</color>
+    <color name="role_user_container">#FFDCE9FB</color>
+
+    <!-- Urgensi tagihan di dashboard: "segera" = 2-3 hari lagi, "mendesak" = hari ini atau besok -->
+    <color name="bill_due_soon">#FFB45309</color>
+    <color name="bill_due_urgent">#FFB91C1C</color>
+    <color name="bill_due_soon_container">#FFFEF3E2</color>
+    <color name="bill_due_urgent_container">#FFFDECEC</color>
+
+    <!-- Latar ikon launcher dan logo di dalam aplikasi, sama di mode terang dan gelap -->
+    <color name="ic_launcher_background">#FF222154</color>
+
+    <!-- Warna goresan logo, sama dengan logo_subtrack.svg -->
+    <color name="logo_blue">#FF8FB4F5</color>
+    <color name="logo_light">#FFDCE9FB</color>
+    <color name="logo_green">#FF7FDDB8</color>
+
+    <!-- Kotak logo di header login: putih 6% dengan garis tepi 22%, sama dengan versi web -->
+    <color name="logo_tile">#0FFFFFFF</color>
+    <color name="logo_tile_border">#38DCE9FB</color>
+
+    <!-- Latar jendela sebelum Compose menggambar layar; sama dengan latar tema (LatarTerang/Gelap) -->
+    <color name="window_background">#FFF5F9FE</color>
 </resources>

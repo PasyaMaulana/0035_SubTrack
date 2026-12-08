@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Tema jendela mode gelap: parent gelap supaya tidak muncul kilasan putih saat dibuka -->
+    <style name="Theme.SubTrack" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>
