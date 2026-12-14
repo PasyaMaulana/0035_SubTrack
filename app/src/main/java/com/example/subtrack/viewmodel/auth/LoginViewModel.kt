@@ -8,9 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.subtrack.R
+import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.AuthRepository
-import com.example.subtrack.model.repository.HasilApi
-import com.example.subtrack.viewmodel.petakanErrorField
+import com.example.subtrack.viewmodel.mapFieldErrors
 import kotlinx.coroutines.launch
 
 // State form login.
@@ -24,9 +24,9 @@ data class LoginUiState(
     val errorEmailServer: String? = null,
     val errorPasswordServer: String? = null,
     val isLoading: Boolean = false,
-    val pesanErrorServer: String? = null,
-    @param:StringRes val pesanErrorRes: Int? = null,
-    val berhasil: Boolean = false
+    val serverErrorMessage: String? = null,
+    @param:StringRes val errorMessageRes: Int? = null,
+    val succeeded: Boolean = false
 )
 
 class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
@@ -43,46 +43,46 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
     }
 
     // Dipanggil layar setelah pesan error ditampilkan (mis. lewat Snackbar)
-    fun hapusPesanError() {
-        uiState = uiState.copy(pesanErrorServer = null, pesanErrorRes = null)
+    fun clearErrorMessage() {
+        uiState = uiState.copy(serverErrorMessage = null, errorMessageRes = null)
     }
 
     fun login() {
-        if (uiState.isLoading || !validasi()) return
+        if (uiState.isLoading || !validate()) return
 
-        uiState = uiState.copy(isLoading = true, pesanErrorServer = null, pesanErrorRes = null)
+        uiState = uiState.copy(isLoading = true, serverErrorMessage = null, errorMessageRes = null)
         viewModelScope.launch {
-            val hasil = authRepository.login(uiState.email.trim(), uiState.password)
-            uiState = when (hasil) {
-                is HasilApi.Sukses -> uiState.copy(isLoading = false, berhasil = true)
-                is HasilApi.Gagal -> terapkanError(hasil)
+            val result = authRepository.login(uiState.email.trim(), uiState.password)
+            uiState = when (result) {
+                is ApiResult.Success -> uiState.copy(isLoading = false, succeeded = true)
+                is ApiResult.Failure -> applyErrors(result)
             }
         }
     }
 
     // errors[] dipetakan ke field; error yang tidak cocok jadi pesan umum.
     // Jika tidak ada error field sama sekali (mis. password salah), pakai message server.
-    private fun terapkanError(hasil: HasilApi.Gagal): LoginUiState {
-        val peta = hasil.petakanErrorField(FIELD_FORM)
-        val adaErrorField = peta.perField.isNotEmpty() || peta.pesanUmum != null
+    private fun applyErrors(result: ApiResult.Failure): LoginUiState {
+        val errorMap = result.mapFieldErrors(FORM_FIELDS)
+        val hasFieldError = errorMap.perField.isNotEmpty() || errorMap.generalMessage != null
         return uiState.copy(
             isLoading = false,
-            errorEmailServer = peta.perField[FIELD_EMAIL],
-            errorPasswordServer = peta.perField[FIELD_PASSWORD],
-            pesanErrorServer = if (adaErrorField) peta.pesanUmum else hasil.pesanServer,
-            pesanErrorRes = if (adaErrorField) null else hasil.pesanRes
+            errorEmailServer = errorMap.perField[FIELD_EMAIL],
+            errorPasswordServer = errorMap.perField[FIELD_PASSWORD],
+            serverErrorMessage = if (hasFieldError) errorMap.generalMessage else result.serverMessage,
+            errorMessageRes = if (hasFieldError) null else result.messageRes
         )
     }
 
     // Validasi lokal sebelum request dikirim
-    private fun validasi(): Boolean {
+    private fun validate(): Boolean {
         val email = uiState.email.trim()
         val errorEmail = when {
-            email.isEmpty() -> R.string.error_wajib_diisi
-            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> R.string.error_email_tidak_valid
+            email.isEmpty() -> R.string.error_required
+            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> R.string.error_invalid_email
             else -> null
         }
-        val errorPassword = if (uiState.password.isEmpty()) R.string.error_wajib_diisi else null
+        val errorPassword = if (uiState.password.isEmpty()) R.string.error_required else null
 
         uiState = uiState.copy(
             errorEmail = errorEmail,
@@ -97,6 +97,6 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
         // Nama field sesuai JSON backend
         const val FIELD_EMAIL = "email"
         const val FIELD_PASSWORD = "password"
-        val FIELD_FORM = setOf(FIELD_EMAIL, FIELD_PASSWORD)
+        val FORM_FIELDS = setOf(FIELD_EMAIL, FIELD_PASSWORD)
     }
 }
