@@ -39,19 +39,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.example.subtrack.R
-import com.example.subtrack.model.dto.PunyaLabel
-import com.example.subtrack.util.millisKeTanggalApi
-import com.example.subtrack.util.tanggalApiKeMillis
-import com.example.subtrack.util.tanggalTampilan
+import com.example.subtrack.model.dto.HasLabel
+import com.example.subtrack.util.apiDateToMillis
+import com.example.subtrack.util.displayDate
+import com.example.subtrack.util.millisToApiDate
 
 // Teks error yang ditampilkan: pesan server didahulukan, lalu pesan lokal dari strings.xml
 @Composable
-private fun teksError(errorServer: String?, @StringRes errorRes: Int?): String? =
+private fun errorText(errorServer: String?, @StringRes errorRes: Int?): String? =
     errorServer ?: errorRes?.let { stringResource(it) }
 
 // Teks di bawah field: error jika ada, jika tidak tampilkan petunjuk (supportingRes)
 @Composable
-private fun teksBawah(error: String?, @StringRes supportingRes: Int?): (@Composable () -> Unit)? = when {
+private fun bottomText(error: String?, @StringRes supportingRes: Int?): (@Composable () -> Unit)? = when {
     error != null -> { { Text(error) } }
     supportingRes != null -> { { Text(stringResource(supportingRes)) } }
     else -> null
@@ -60,7 +60,7 @@ private fun teksBawah(error: String?, @StringRes supportingRes: Int?): (@Composa
 // Field teks dengan label dan error di bawahnya.
 // singleLine = false untuk teks panjang seperti catatan/deskripsi.
 @Composable
-fun FieldTeks(
+fun FormTextField(
     value: String,
     onValueChange: (String) -> Unit,
     @StringRes labelRes: Int,
@@ -75,13 +75,13 @@ fun FieldTeks(
     imeAction: ImeAction = ImeAction.Next,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
-    val error = teksError(errorServer, errorRes)
+    val error = errorText(errorServer, errorRes)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(stringResource(labelRes)) },
         isError = error != null,
-        supportingText = teksBawah(error, supportingRes),
+        supportingText = bottomText(error, supportingRes),
         singleLine = singleLine,
         minLines = minLines,
         enabled = enabled,
@@ -93,7 +93,7 @@ fun FieldTeks(
 
 // Field password dengan tombol tampilkan/sembunyikan
 @Composable
-fun FieldPassword(
+fun PasswordField(
     value: String,
     onValueChange: (String) -> Unit,
     @StringRes labelRes: Int,
@@ -104,8 +104,8 @@ fun FieldPassword(
     imeAction: ImeAction = ImeAction.Next,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
-    var terlihat by rememberSaveable { mutableStateOf(false) }
-    val error = teksError(errorServer, errorRes)
+    var visible by rememberSaveable { mutableStateOf(false) }
+    val error = errorText(errorServer, errorRes)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -114,13 +114,13 @@ fun FieldPassword(
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
         enabled = enabled,
-        visualTransformation = if (terlihat) VisualTransformation.None else PasswordVisualTransformation(),
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
-            IconButton(onClick = { terlihat = !terlihat }) {
+            IconButton(onClick = { visible = !visible }) {
                 Icon(
-                    imageVector = if (terlihat) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                     contentDescription = stringResource(
-                        if (terlihat) R.string.cd_sembunyikan_password else R.string.cd_tampilkan_password
+                        if (visible) R.string.cd_hide_password else R.string.cd_show_password
                     )
                 )
             }
@@ -132,68 +132,68 @@ fun FieldPassword(
 }
 
 // Field pilihan dropdown (ExposedDropdownMenuBox) untuk daftar apa pun,
-// contoh daftar layanan dari API. teksPilihan mengubah item menjadi teks tampilan.
-// opsiKosongRes (opsional) menambah pilihan "kosong" di paling atas, contoh "Tanpa langganan".
+// contoh daftar layanan dari API. optionText mengubah item menjadi teks tampilan.
+// emptyOptionRes (opsional) menambah pilihan "kosong" di paling atas, contoh "Tanpa langganan".
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> FieldPilihan(
-    pilihan: List<T>,
-    terpilih: T?,
-    onPilih: (T) -> Unit,
+fun <T> ChoiceField(
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
     @StringRes labelRes: Int,
-    teksPilihan: @Composable (T) -> String,
+    optionText: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     errorServer: String? = null,
     @StringRes errorRes: Int? = null,
     @StringRes supportingRes: Int? = null,
     enabled: Boolean = true,
-    @StringRes opsiKosongRes: Int? = null,
-    onPilihKosong: () -> Unit = {}
+    @StringRes emptyOptionRes: Int? = null,
+    onSelectNone: () -> Unit = {}
 ) {
-    var terbuka by remember { mutableStateOf(false) }
-    val error = teksError(errorServer, errorRes)
-    val teksTerpilih = when {
-        terpilih != null -> teksPilihan(terpilih)
-        opsiKosongRes != null -> stringResource(opsiKosongRes)
+    var expanded by remember { mutableStateOf(false) }
+    val error = errorText(errorServer, errorRes)
+    val selectedText = when {
+        selected != null -> optionText(selected)
+        emptyOptionRes != null -> stringResource(emptyOptionRes)
         else -> ""
     }
 
     ExposedDropdownMenuBox(
-        expanded = terbuka,
-        onExpandedChange = { if (enabled) terbuka = it },
+        expanded = expanded,
+        onExpandedChange = { if (enabled) expanded = it },
         modifier = modifier.fillMaxWidth()
     ) {
         OutlinedTextField(
-            value = teksTerpilih,
+            value = selectedText,
             onValueChange = {},
             readOnly = true,
             label = { Text(stringResource(labelRes)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = terbuka) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             isError = error != null,
-            supportingText = teksBawah(error, supportingRes),
+            supportingText = bottomText(error, supportingRes),
             singleLine = true,
             enabled = enabled,
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
                 .fillMaxWidth()
         )
-        ExposedDropdownMenu(expanded = terbuka, onDismissRequest = { terbuka = false }) {
-            if (opsiKosongRes != null) {
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (emptyOptionRes != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(opsiKosongRes)) },
+                    text = { Text(stringResource(emptyOptionRes)) },
                     onClick = {
-                        onPilihKosong()
-                        terbuka = false
+                        onSelectNone()
+                        expanded = false
                     },
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                 )
             }
-            pilihan.forEach { item ->
+            options.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(teksPilihan(item)) },
+                    text = { Text(optionText(item)) },
                     onClick = {
-                        onPilih(item)
-                        terbuka = false
+                        onSelect(item)
+                        expanded = false
                     },
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                 )
@@ -204,40 +204,40 @@ fun <T> FieldPilihan(
 
 // Versi khusus enum (kategori, siklus, status): pilihan otomatis semua nilai enum,
 // teks diambil dari label enum di strings.xml.
-// Contoh: FieldPilihanEnum(terpilih = form.siklus, onPilih = viewModel::ubahSiklus, labelRes = R.string.label_siklus)
+// Contoh: EnumChoiceField(terpilih = form.siklus, onSelect = viewModel::ubahSiklus, labelRes = R.string.label_cycle)
 @Composable
-inline fun <reified T> FieldPilihanEnum(
-    terpilih: T?,
-    noinline onPilih: (T) -> Unit,
+inline fun <reified T> EnumChoiceField(
+    selected: T?,
+    noinline onSelect: (T) -> Unit,
     @StringRes labelRes: Int,
     modifier: Modifier = Modifier,
     errorServer: String? = null,
     @StringRes errorRes: Int? = null,
     enabled: Boolean = true,
-    @StringRes opsiKosongRes: Int? = null,
-    noinline onPilihKosong: () -> Unit = {}
-) where T : Enum<T>, T : PunyaLabel {
-    FieldPilihan(
-        pilihan = enumValues<T>().toList(),
-        terpilih = terpilih,
-        onPilih = onPilih,
+    @StringRes emptyOptionRes: Int? = null,
+    noinline onSelectNone: () -> Unit = {}
+) where T : Enum<T>, T : HasLabel {
+    ChoiceField(
+        options = enumValues<T>().toList(),
+        selected = selected,
+        onSelect = onSelect,
         labelRes = labelRes,
-        teksPilihan = { stringResource(it.label) },
+        optionText = { stringResource(it.label) },
         modifier = modifier,
         errorServer = errorServer,
         errorRes = errorRes,
         enabled = enabled,
-        opsiKosongRes = opsiKosongRes,
-        onPilihKosong = onPilihKosong
+        emptyOptionRes = emptyOptionRes,
+        onSelectNone = onSelectNone
     )
 }
 
 // Field tanggal dengan DatePicker Material 3.
 // value dan onValueChange memakai format API (YYYY-MM-DD), yang tampil format Indonesia (5 Des 2026).
-// bolehKosong = true menampilkan tombol hapus, contoh untuk next_billing_date yang opsional.
+// allowEmpty = true menampilkan tombol hapus, contoh untuk next_billing_date yang opsional.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FieldTanggal(
+fun DateField(
     value: String,
     onValueChange: (String) -> Unit,
     @StringRes labelRes: Int,
@@ -246,53 +246,53 @@ fun FieldTanggal(
     @StringRes errorRes: Int? = null,
     @StringRes supportingRes: Int? = null,
     enabled: Boolean = true,
-    bolehKosong: Boolean = false
+    allowEmpty: Boolean = false
 ) {
-    var dialogTerbuka by rememberSaveable { mutableStateOf(false) }
-    val error = teksError(errorServer, errorRes)
+    var dialogOpen by rememberSaveable { mutableStateOf(false) }
+    val error = errorText(errorServer, errorRes)
 
     // Field readOnly tidak punya onClick, jadi ketukan dideteksi dari interactionSource
-    val interaksi = remember { MutableInteractionSource() }
-    LaunchedEffect(interaksi, enabled) {
-        interaksi.interactions.collect {
-            if (it is PressInteraction.Release && enabled) dialogTerbuka = true
+    val interactionSource = remember { MutableInteractionSource() }
+    LaunchedEffect(interactionSource, enabled) {
+        interactionSource.interactions.collect {
+            if (it is PressInteraction.Release && enabled) dialogOpen = true
         }
     }
 
     OutlinedTextField(
-        value = tanggalTampilan(value),
+        value = displayDate(value),
         onValueChange = {},
         readOnly = true,
         label = { Text(stringResource(labelRes)) },
         trailingIcon = {
             Row {
-                if (bolehKosong && value.isNotEmpty()) {
+                if (allowEmpty && value.isNotEmpty()) {
                     IconButton(onClick = { onValueChange("") }, enabled = enabled) {
-                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.cd_hapus_tanggal))
+                        Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.cd_clear_date))
                     }
                 }
-                IconButton(onClick = { dialogTerbuka = true }, enabled = enabled) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.cd_pilih_tanggal))
+                IconButton(onClick = { dialogOpen = true }, enabled = enabled) {
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(R.string.cd_pick_date))
                 }
             }
         },
         isError = error != null,
-        supportingText = teksBawah(error, supportingRes),
+        supportingText = bottomText(error, supportingRes),
         singleLine = true,
         enabled = enabled,
-        interactionSource = interaksi,
+        interactionSource = interactionSource,
         modifier = modifier.fillMaxWidth()
     )
 
-    if (dialogTerbuka) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = tanggalApiKeMillis(value))
+    if (dialogOpen) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = apiDateToMillis(value))
         DatePickerDialog(
-            onDismissRequest = { dialogTerbuka = false },
+            onDismissRequest = { dialogOpen = false },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        state.selectedDateMillis?.let { onValueChange(millisKeTanggalApi(it)) }
-                        dialogTerbuka = false
+                        state.selectedDateMillis?.let { onValueChange(millisToApiDate(it)) }
+                        dialogOpen = false
                     },
                     enabled = state.selectedDateMillis != null
                 ) {
@@ -300,8 +300,8 @@ fun FieldTanggal(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { dialogTerbuka = false }) {
-                    Text(stringResource(R.string.btn_batal))
+                TextButton(onClick = { dialogOpen = false }) {
+                    Text(stringResource(R.string.btn_cancel))
                 }
             }
         ) {

@@ -28,7 +28,7 @@ fun LoadingView(modifier: Modifier = Modifier) {
         ) {
             CircularProgressIndicator(modifier = Modifier.size(dimensionResource(R.dimen.progress_size)))
             Text(
-                text = stringResource(R.string.msg_memuat),
+                text = stringResource(R.string.msg_loading),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

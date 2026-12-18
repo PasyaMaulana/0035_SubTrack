@@ -16,13 +16,13 @@ import androidx.compose.ui.text.style.TextAlign
 import com.example.subtrack.R
 
 // Satu baris "label: nilai" untuk kartu informasi di layar detail (langganan, grup).
-// garisBawah = false untuk baris terakhir di kartu.
+// showDivider = false untuk baris terakhir di kartu.
 @Composable
-fun BarisInfo(
+fun InfoRow(
     @StringRes labelRes: Int,
-    nilai: String,
+    value: String,
     modifier: Modifier = Modifier,
-    garisBawah: Boolean = true
+    showDivider: Boolean = true
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_large)),
@@ -37,11 +37,11 @@ fun BarisInfo(
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = nilai,
+            text = value,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
         )
     }
-    if (garisBawah) HorizontalDivider()
+    if (showDivider) HorizontalDivider()
 }

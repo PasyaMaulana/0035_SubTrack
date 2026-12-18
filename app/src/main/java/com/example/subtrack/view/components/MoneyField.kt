@@ -21,7 +21,7 @@ import com.example.subtrack.R
 // yang tampil diberi pemisah ribuan (186.000) dengan awalan "Rp".
 // Karakter selain angka dibuang sebelum dikirim ke onValueChange.
 @Composable
-fun FieldUang(
+fun MoneyField(
     value: String,
     onValueChange: (String) -> Unit,
     @StringRes labelRes: Int,
@@ -47,7 +47,7 @@ fun FieldUang(
         },
         singleLine = true,
         enabled = enabled,
-        visualTransformation = PemisahRibuanTransformation,
+        visualTransformation = ThousandsSeparatorTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
         keyboardActions = keyboardActions,
         modifier = modifier.fillMaxWidth()
@@ -56,16 +56,16 @@ fun FieldUang(
 
 // Menyisipkan titik setiap 3 digit dari kanan hanya untuk tampilan (186000 -> 186.000).
 // OffsetMapping menjaga posisi kursor tetap benar walau ada titik tambahan.
-private object PemisahRibuanTransformation : VisualTransformation {
-    private const val PEMISAH = '.'
-    private const val KELOMPOK = 3
+private object ThousandsSeparatorTransformation : VisualTransformation {
+    private const val SEPARATOR = '.'
+    private const val GROUP_SIZE = 3
 
     override fun filter(text: AnnotatedString): TransformedText {
-        val asli = text.text
-        val hasil = buildString {
-            asli.forEachIndexed { i, c ->
+        val originalText = text.text
+        val result = buildString {
+            originalText.forEachIndexed { i, c ->
                 // Titik disisipkan sebelum digit ke-i jika sisa digit di kanannya kelipatan 3
-                if (i > 0 && (asli.length - i) % KELOMPOK == 0) append(PEMISAH)
+                if (i > 0 && (originalText.length - i) % GROUP_SIZE == 0) append(SEPARATOR)
                 append(c)
             }
         }
@@ -75,19 +75,19 @@ private object PemisahRibuanTransformation : VisualTransformation {
             override fun originalToTransformed(offset: Int): Int {
                 if (offset <= 0) return 0
                 var digit = 0
-                hasil.forEachIndexed { i, c ->
-                    if (c != PEMISAH) {
+                result.forEachIndexed { i, c ->
+                    if (c != SEPARATOR) {
                         digit++
                         if (digit == offset) return i + 1
                     }
                 }
-                return hasil.length
+                return result.length
             }
 
             // Posisi di teks tampilan -> posisi di teks asli (titik tidak dihitung)
             override fun transformedToOriginal(offset: Int): Int =
-                hasil.take(offset.coerceIn(0, hasil.length)).count { it != PEMISAH }
+                result.take(offset.coerceIn(0, result.length)).count { it != SEPARATOR }
         }
-        return TransformedText(AnnotatedString(hasil), mapping)
+        return TransformedText(AnnotatedString(result), mapping)
     }
 }

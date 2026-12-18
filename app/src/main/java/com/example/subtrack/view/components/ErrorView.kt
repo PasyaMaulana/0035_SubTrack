@@ -21,13 +21,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.example.subtrack.R
 
-// Tampilan error penuh layar: ikon, pesan, dan tombol coba lagi (jika onCobaLagi diisi).
+// Tampilan error penuh layar: ikon, pesan, dan tombol coba lagi (jika onRetry diisi).
 // pesan sudah berupa teks: pesan server apa adanya atau stringResource dari @StringRes ViewModel.
 @Composable
 fun ErrorView(
-    pesan: String,
+    message: String,
     modifier: Modifier = Modifier,
-    onCobaLagi: (() -> Unit)? = null
+    onRetry: (() -> Unit)? = null
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -42,19 +42,19 @@ fun ErrorView(
         ) {
             Icon(
                 imageVector = Icons.Filled.ErrorOutline,
-                contentDescription = stringResource(R.string.cd_ikon_error),
+                contentDescription = stringResource(R.string.cd_error_icon),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(dimensionResource(R.dimen.icon_extra_large))
             )
             Text(
-                text = pesan,
+                text = message,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            if (onCobaLagi != null) {
-                Button(onClick = onCobaLagi) {
-                    Text(stringResource(R.string.btn_coba_lagi))
+            if (onRetry != null) {
+                Button(shape = MaterialTheme.shapes.small, onClick = onRetry) {
+                    Text(stringResource(R.string.btn_retry))
                 }
             }
         }

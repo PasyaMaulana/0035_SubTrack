@@ -24,26 +24,26 @@ import androidx.compose.ui.text.style.TextAlign
 import com.example.subtrack.R
 
 // Tampilan saat data kosong: ikon, pesan, dan tombol aksi opsional (contoh "Tambah").
-// Tombol muncul hanya jika aksiRes dan onAksi sama-sama diisi.
+// Tombol muncul hanya jika actionRes dan onAction sama-sama diisi.
 @Composable
 fun EmptyView(
-    @StringRes pesanRes: Int,
+    @StringRes messageRes: Int,
     modifier: Modifier = Modifier,
-    ikon: ImageVector = Icons.Filled.Inbox,
-    @StringRes aksiRes: Int? = null,
-    onAksi: (() -> Unit)? = null
+    icon: ImageVector = Icons.Filled.Inbox,
+    @StringRes actionRes: Int? = null,
+    onAction: (() -> Unit)? = null
 ) {
-    EmptyView(pesan = stringResource(pesanRes), modifier = modifier, ikon = ikon, aksiRes = aksiRes, onAksi = onAksi)
+    EmptyView(message = stringResource(messageRes), modifier = modifier, icon = icon, actionRes = actionRes, onAction = onAction)
 }
 
 // Versi dengan teks jadi, untuk pesan berformat (contoh "Tidak ada tagihan dalam 14 hari ke depan")
 @Composable
 fun EmptyView(
-    pesan: String,
+    message: String,
     modifier: Modifier = Modifier,
-    ikon: ImageVector = Icons.Filled.Inbox,
-    @StringRes aksiRes: Int? = null,
-    onAksi: (() -> Unit)? = null
+    icon: ImageVector = Icons.Filled.Inbox,
+    @StringRes actionRes: Int? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -58,20 +58,20 @@ fun EmptyView(
         ) {
             // Ikon hanya hiasan, teks di bawahnya sudah menjelaskan
             Icon(
-                imageVector = ikon,
+                imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.size(dimensionResource(R.dimen.icon_extra_large))
             )
             Text(
-                text = pesan,
+                text = message,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            if (aksiRes != null && onAksi != null) {
-                FilledTonalButton(onClick = onAksi) {
-                    Text(stringResource(aksiRes))
+            if (actionRes != null && onAction != null) {
+                FilledTonalButton(shape = MaterialTheme.shapes.small, onClick = onAction) {
+                    Text(stringResource(actionRes))
                 }
             }
         }
