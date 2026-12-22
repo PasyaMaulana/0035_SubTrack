@@ -1,4 +1,4 @@
-package com.example.subtrack.view.pembayaran
+package com.example.subtrack.view.payment
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -27,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,80 +48,81 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.subtrack.R
+import com.example.subtrack.view.components.AppCard
+import com.example.subtrack.view.components.DateField
 import com.example.subtrack.view.components.ErrorView
-import com.example.subtrack.view.components.FieldTanggal
-import com.example.subtrack.view.components.FieldTeks
-import com.example.subtrack.view.components.FieldUang
+import com.example.subtrack.view.components.FormTextField
 import com.example.subtrack.view.components.LoadingView
+import com.example.subtrack.view.components.MoneyField
+import com.example.subtrack.view.components.PrimaryButton
 import com.example.subtrack.view.components.SubTrackTopAppBar
-import com.example.subtrack.view.components.TombolUtama
-import com.example.subtrack.view.components.teks
+import com.example.subtrack.view.components.text
 import com.example.subtrack.viewmodel.AppViewModelProvider
-import com.example.subtrack.viewmodel.pembayaran.FieldPembayaran
-import com.example.subtrack.viewmodel.pembayaran.FormPembayaranViewModel
-import com.example.subtrack.viewmodel.pembayaran.MuatFormPembayaranState
+import com.example.subtrack.viewmodel.payment.PaymentField
+import com.example.subtrack.viewmodel.payment.PaymentFormLoadState
+import com.example.subtrack.viewmodel.payment.PaymentFormViewModel
 
 // Form tambah/ubah catatan pembayaran satu langganan, termasuk foto bukti opsional.
-// onSelesai menerima pesan (@StringRes) untuk ditampilkan di layar detail langganan.
+// onDone menerima pesan (@StringRes) untuk ditampilkan di layar detail langganan.
 @Composable
-fun FormPembayaranScreen(
-    onKembali: () -> Unit,
-    onSelesai: (Int) -> Unit,
+fun PaymentFormScreen(
+    onBack: () -> Unit,
+    onDone: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: FormPembayaranViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    viewModel: PaymentFormViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState = viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.pesanSelesai) {
-        uiState.pesanSelesai?.let(onSelesai)
+    LaunchedEffect(uiState.doneMessage) {
+        uiState.doneMessage?.let(onDone)
     }
 
-    val teksPesan = uiState.pesan?.teks()
-    LaunchedEffect(teksPesan) {
-        if (teksPesan != null) {
-            snackbarHostState.showSnackbar(teksPesan)
-            viewModel.hapusPesan()
+    val messageText = uiState.message?.text()
+    LaunchedEffect(messageText) {
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            viewModel.clearMessage()
         }
     }
 
     Scaffold(
         topBar = {
             SubTrackTopAppBar(
-                titleRes = if (viewModel.modeUbah) R.string.title_edit_pembayaran else R.string.title_tambah_pembayaran,
-                onKembali = onKembali
+                titleRes = if (viewModel.isEditMode) R.string.title_edit_payment else R.string.title_add_payment,
+                onBack = onBack
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        val modifierIsi = Modifier.padding(innerPadding)
-        when (val muat = viewModel.muatState) {
-            is MuatFormPembayaranState.Loading -> LoadingView(modifier = modifierIsi)
-            is MuatFormPembayaranState.Error -> ErrorView(
-                pesan = muat.pesan.teks(),
-                onCobaLagi = viewModel::muatData,
-                modifier = modifierIsi
+        val contentModifier = Modifier.padding(innerPadding)
+        when (val load = viewModel.loadState) {
+            is PaymentFormLoadState.Loading -> LoadingView(modifier = contentModifier)
+            is PaymentFormLoadState.Error -> ErrorView(
+                message = load.message.text(),
+                onRetry = viewModel::loadData,
+                modifier = contentModifier
             )
-            is MuatFormPembayaranState.Siap -> IsiFormPembayaran(viewModel = viewModel, modifier = modifierIsi)
+            is PaymentFormLoadState.Ready -> PaymentFormContent(viewModel = viewModel, modifier = contentModifier)
         }
     }
 }
 
 @Composable
-private fun IsiFormPembayaran(viewModel: FormPembayaranViewModel, modifier: Modifier = Modifier) {
+private fun PaymentFormContent(viewModel: PaymentFormViewModel, modifier: Modifier = Modifier) {
     val uiState = viewModel.uiState
     val focusManager = LocalFocusManager.current
-    val aktif = !uiState.isMenyimpan
+    val inputEnabled = !uiState.isSaving
     val errorServer = uiState.errorServer
-    val errorLokal = uiState.errorLokal
+    val errorLocal = uiState.errorLocal
 
     // Photo Picker sistem: tidak butuh izin baca penyimpanan
-    val pemilihFoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        viewModel.onFotoDipilih(uri)
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        viewModel.onPhotoSelected(uri)
     }
-    val bukaPemilihFoto = {
-        pemilihFoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    val openPhotoPicker = {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
     Column(
@@ -137,58 +137,64 @@ private fun IsiFormPembayaran(viewModel: FormPembayaranViewModel, modifier: Modi
             verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small)),
             modifier = Modifier.widthIn(max = dimensionResource(R.dimen.form_max_width))
         ) {
-            FieldUang(
-                value = uiState.nominal,
-                onValueChange = viewModel::onNominalChange,
-                labelRes = R.string.label_nominal,
-                errorServer = errorServer[FieldPembayaran.NOMINAL],
-                errorRes = errorLokal[FieldPembayaran.NOMINAL],
-                supportingRes = if (viewModel.modeUbah) null else R.string.hint_nominal_default,
-                enabled = aktif
+            MoneyField(
+                value = uiState.amount,
+                onValueChange = viewModel::onAmountChange,
+                labelRes = R.string.label_amount,
+                errorServer = errorServer[PaymentField.AMOUNT],
+                errorRes = errorLocal[PaymentField.AMOUNT],
+                supportingRes = if (viewModel.isEditMode) null else R.string.hint_default_amount,
+                enabled = inputEnabled
             )
-            FieldTanggal(
-                value = uiState.tanggalBayar,
-                onValueChange = viewModel::onTanggalBayarChange,
-                labelRes = R.string.label_tanggal_bayar,
-                errorServer = errorServer[FieldPembayaran.TANGGAL],
-                errorRes = errorLokal[FieldPembayaran.TANGGAL],
-                enabled = aktif
+            DateField(
+                value = uiState.paymentDate,
+                onValueChange = viewModel::onPaymentDateChange,
+                labelRes = R.string.label_payment_date,
+                errorServer = errorServer[PaymentField.DATE],
+                errorRes = errorLocal[PaymentField.DATE],
+                enabled = inputEnabled
             )
-            FieldTeks(
-                value = uiState.metode,
-                onValueChange = viewModel::onMetodeChange,
-                labelRes = R.string.label_metode_pembayaran,
-                errorServer = errorServer[FieldPembayaran.METODE],
-                errorRes = errorLokal[FieldPembayaran.METODE],
-                supportingRes = R.string.hint_metode_pembayaran,
-                enabled = aktif
+            FormTextField(
+                value = uiState.method,
+                onValueChange = viewModel::onMethodChange,
+                labelRes = R.string.label_payment_method,
+                errorServer = errorServer[PaymentField.METHOD],
+                errorRes = errorLocal[PaymentField.METHOD],
+                supportingRes = R.string.hint_payment_method,
+                enabled = inputEnabled
             )
-            FieldTeks(
-                value = uiState.catatan,
-                onValueChange = viewModel::onCatatanChange,
-                labelRes = R.string.label_catatan,
-                errorServer = errorServer[FieldPembayaran.CATATAN],
-                errorRes = errorLokal[FieldPembayaran.CATATAN],
-                enabled = aktif,
+            FormTextField(
+                value = uiState.notes,
+                onValueChange = viewModel::onNotesChange,
+                labelRes = R.string.label_notes,
+                errorServer = errorServer[PaymentField.NOTES],
+                errorRes = errorLocal[PaymentField.NOTES],
+                enabled = inputEnabled,
                 singleLine = false,
-                minLines = BARIS_CATATAN,
+                minLines = NOTES_LINES,
                 imeAction = ImeAction.Default
             )
-            BagianFotoBukti(
-                namaFoto = uiState.fotoBukti,
-                fileFoto = { viewModel.fileBukti(it) },
-                isMemproses = uiState.isMemprosesFoto,
-                enabled = aktif,
-                onPilih = bukaPemilihFoto,
-                onHapus = viewModel::hapusFoto
+            ProofPhotoSection(
+                photoName = uiState.proofPhoto,
+                photoFile = { viewModel.proofFile(it) },
+                isProcessing = uiState.isProcessingPhoto,
+                enabled = inputEnabled,
+                onSelect = openPhotoPicker,
+                onDelete = viewModel::deletePhoto
             )
-            TombolUtama(
-                teksRes = R.string.btn_simpan,
-                isLoading = uiState.isMenyimpan,
+            // Keterangan supaya pengguna tidak mengira pembayaran diproses di sini
+            Text(
+                text = stringResource(R.string.msg_record_only),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            PrimaryButton(
+                textRes = R.string.btn_save,
+                isLoading = uiState.isSaving,
                 // Simpan diabaikan ViewModel selama foto masih disalin
                 onClick = {
                     focusManager.clearFocus()
-                    viewModel.simpan()
+                    viewModel.save()
                 },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -198,27 +204,27 @@ private fun IsiFormPembayaran(viewModel: FormPembayaranViewModel, modifier: Modi
 
 // Foto bukti: tombol pilih jika belum ada, atau pratinjau dengan tombol ganti dan hapus
 @Composable
-private fun BagianFotoBukti(
-    namaFoto: String?,
-    fileFoto: (String) -> java.io.File?,
-    isMemproses: Boolean,
+private fun ProofPhotoSection(
+    photoName: String?,
+    photoFile: (String) -> java.io.File?,
+    isProcessing: Boolean,
     enabled: Boolean,
-    onPilih: () -> Unit,
-    onHapus: () -> Unit
+    onSelect: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
         Text(
-            text = stringResource(R.string.label_bukti),
+            text = stringResource(R.string.label_proof),
             style = MaterialTheme.typography.titleSmall
         )
         Text(
-            text = stringResource(R.string.hint_bukti),
+            text = stringResource(R.string.hint_proof),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         when {
-            isMemproses -> OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            isProcessing -> AppCard(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -228,27 +234,27 @@ private fun BagianFotoBukti(
                     CircularProgressIndicator()
                 }
             }
-            namaFoto != null -> {
-                val file = remember(namaFoto) { fileFoto(namaFoto) }
-                PratinjauFoto(file = file)
+            photoName != null -> {
+                val file = remember(photoName) { photoFile(photoName) }
+                PhotoPreview(file = file)
                 Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.spacing_small))) {
-                    OutlinedButton(onClick = onPilih, enabled = enabled) {
-                        IkonTombol(Icons.Filled.Image)
-                        Text(stringResource(R.string.btn_ganti_foto))
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onSelect, enabled = enabled) {
+                        ButtonIcon(Icons.Filled.Image)
+                        Text(stringResource(R.string.btn_change_photo))
                     }
                     TextButton(
-                        onClick = onHapus,
+                        onClick = onDelete,
                         enabled = enabled,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
-                        IkonTombol(Icons.Filled.DeleteOutline)
-                        Text(stringResource(R.string.btn_hapus_foto))
+                        ButtonIcon(Icons.Filled.DeleteOutline)
+                        Text(stringResource(R.string.btn_delete_photo))
                     }
                 }
             }
-            else -> OutlinedButton(onClick = onPilih, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-                IkonTombol(Icons.Filled.AddPhotoAlternate)
-                Text(stringResource(R.string.btn_pilih_foto))
+            else -> OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onSelect, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                ButtonIcon(Icons.Filled.AddPhotoAlternate)
+                Text(stringResource(R.string.btn_pick_photo))
             }
         }
     }
@@ -256,23 +262,23 @@ private fun BagianFotoBukti(
 
 // Pratinjau foto dari filesDir/bukti/. file null = foto lama tidak ada di perangkat ini.
 @Composable
-private fun PratinjauFoto(file: java.io.File?) {
-    val bentuk = RoundedCornerShape(dimensionResource(R.dimen.radius_medium))
-    OutlinedCard(shape = bentuk, modifier = Modifier.fillMaxWidth()) {
+private fun PhotoPreview(file: java.io.File?) {
+    val barShape = RoundedCornerShape(dimensionResource(R.dimen.radius_medium))
+    AppCard(shape = barShape, modifier = Modifier.fillMaxWidth()) {
         if (file != null) {
             AsyncImage(
                 model = file,
-                contentDescription = stringResource(R.string.cd_bukti_pembayaran),
+                contentDescription = stringResource(R.string.cd_payment_proof),
                 contentScale = ContentScale.Crop,
                 error = rememberVectorPainter(Icons.Filled.BrokenImage),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(dimensionResource(R.dimen.proof_image_height))
-                    .clip(bentuk)
+                    .clip(barShape)
             )
         } else {
             Text(
-                text = stringResource(R.string.msg_bukti_tidak_ditemukan),
+                text = stringResource(R.string.msg_proof_not_found),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(dimensionResource(R.dimen.padding_medium))
@@ -282,9 +288,9 @@ private fun PratinjauFoto(file: java.io.File?) {
 }
 
 @Composable
-private fun IkonTombol(ikon: ImageVector) {
+private fun ButtonIcon(icon: ImageVector) {
     Icon(
-        imageVector = ikon,
+        imageVector = icon,
         contentDescription = null,
         modifier = Modifier
             .padding(end = dimensionResource(R.dimen.padding_small))
@@ -293,4 +299,4 @@ private fun IkonTombol(ikon: ImageVector) {
 }
 
 // Tinggi awal field catatan (jumlah baris)
-private const val BARIS_CATATAN = 3
+private const val NOTES_LINES = 3
