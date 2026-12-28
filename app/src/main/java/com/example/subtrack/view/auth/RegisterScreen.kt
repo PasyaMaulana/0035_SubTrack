@@ -10,17 +10,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subtrack.R
-import com.example.subtrack.view.components.FieldPassword
-import com.example.subtrack.view.components.FieldTeks
-import com.example.subtrack.view.components.TombolUtama
+import com.example.subtrack.view.components.FormTextField
+import com.example.subtrack.view.components.PasswordField
+import com.example.subtrack.view.components.PrimaryButton
 import com.example.subtrack.viewmodel.AppViewModelProvider
 import com.example.subtrack.viewmodel.auth.RegisterViewModel
 
 // Layar daftar akun: nama, email, password, dan konfirmasi password
 @Composable
 fun RegisterScreen(
-    onRegisterBerhasil: () -> Unit,
-    onKeLogin: () -> Unit,
+    onRegisterSuccess: () -> Unit,
+    onGoToLogin: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RegisterViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
@@ -28,26 +28,26 @@ fun RegisterScreen(
     val focusManager = LocalFocusManager.current
 
     // Register sukses -> sesi sudah tersimpan, lanjut ke layar berikutnya (diatur navigasi)
-    LaunchedEffect(uiState.berhasil) {
-        if (uiState.berhasil) onRegisterBerhasil()
+    LaunchedEffect(uiState.succeeded) {
+        if (uiState.succeeded) onRegisterSuccess()
     }
 
-    KerangkaAuth(
-        judulRes = R.string.register_title,
-        subjudulRes = R.string.register_subtitle,
-        pesanError = uiState.pesanErrorServer ?: uiState.pesanErrorRes?.let { stringResource(it) },
-        onPesanErrorTampil = viewModel::hapusPesanError,
+    AuthScaffold(
+        titleRes = R.string.register_title,
+        subtitleRes = R.string.register_subtitle,
+        errorMessage = uiState.serverErrorMessage ?: uiState.errorMessageRes?.let { stringResource(it) },
+        onErrorMessageShown = viewModel::clearErrorMessage,
         modifier = modifier
     ) {
-        FieldTeks(
-            value = uiState.nama,
-            onValueChange = viewModel::onNamaChange,
-            labelRes = R.string.label_nama,
-            errorServer = uiState.errorNamaServer,
-            errorRes = uiState.errorNama,
+        FormTextField(
+            value = uiState.name,
+            onValueChange = viewModel::onNameChange,
+            labelRes = R.string.label_name,
+            errorServer = uiState.errorNameServer,
+            errorRes = uiState.errorName,
             enabled = !uiState.isLoading
         )
-        FieldTeks(
+        FormTextField(
             value = uiState.email,
             onValueChange = viewModel::onEmailChange,
             labelRes = R.string.label_email,
@@ -56,7 +56,7 @@ fun RegisterScreen(
             enabled = !uiState.isLoading,
             keyboardType = KeyboardType.Email
         )
-        FieldPassword(
+        PasswordField(
             value = uiState.password,
             onValueChange = viewModel::onPasswordChange,
             labelRes = R.string.label_password,
@@ -65,11 +65,11 @@ fun RegisterScreen(
             enabled = !uiState.isLoading
         )
         // Konfirmasi hanya divalidasi lokal, server tidak mengirim error untuk field ini
-        FieldPassword(
-            value = uiState.konfirmasiPassword,
-            onValueChange = viewModel::onKonfirmasiChange,
-            labelRes = R.string.label_konfirmasi_password,
-            errorRes = uiState.errorKonfirmasi,
+        PasswordField(
+            value = uiState.confirmPassword,
+            onValueChange = viewModel::onConfirmationChange,
+            labelRes = R.string.label_confirm_password,
+            errorRes = uiState.errorConfirmation,
             enabled = !uiState.isLoading,
             imeAction = ImeAction.Done,
             keyboardActions = KeyboardActions(onDone = {
@@ -77,18 +77,18 @@ fun RegisterScreen(
                 viewModel.register()
             })
         )
-        TombolUtama(
-            teksRes = R.string.register_button,
+        PrimaryButton(
+            textRes = R.string.register_button,
             isLoading = uiState.isLoading,
             onClick = {
                 focusManager.clearFocus()
                 viewModel.register()
             }
         )
-        TautanAuth(
-            teksRes = R.string.register_sudah_punya_akun,
+        AuthLink(
+            textRes = R.string.register_have_account,
             enabled = !uiState.isLoading,
-            onClick = onKeLogin
+            onClick = onGoToLogin
         )
     }
 }

@@ -16,17 +16,17 @@ import com.example.subtrack.view.theme.SubTrackTheme
 class MainActivity : ComponentActivity() {
 
     // Hasil permintaan izin jaringan lokal; jika ditolak, beri tahu user
-    private val mintaIzinJaringanLokal =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { diizinkan ->
-            if (!diizinkan) {
-                Toast.makeText(this, R.string.izin_jaringan_lokal, Toast.LENGTH_LONG).show()
+    private val requestLocalNetworkPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+            if (!allowed) {
+                Toast.makeText(this, R.string.local_network_permission, Toast.LENGTH_LONG).show()
             }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        periksaIzinJaringanLokal()
+        checkLocalNetworkPermission()
         setContent {
             SubTrackTheme {
                 SubTrackNavGraph()
@@ -35,11 +35,11 @@ class MainActivity : ComponentActivity() {
     }
 
     // Android 17 (API 37) mewajibkan izin runtime untuk mengakses server di jaringan lokal
-    private fun periksaIzinJaringanLokal() {
+    private fun checkLocalNetworkPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return
-        val izin = Manifest.permission.ACCESS_LOCAL_NETWORK
-        if (ContextCompat.checkSelfPermission(this, izin) != PackageManager.PERMISSION_GRANTED) {
-            mintaIzinJaringanLokal.launch(izin)
+        val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            requestLocalNetworkPermission.launch(permission)
         }
     }
 }

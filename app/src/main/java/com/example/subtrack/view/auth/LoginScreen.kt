@@ -10,17 +10,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subtrack.R
-import com.example.subtrack.view.components.FieldPassword
-import com.example.subtrack.view.components.FieldTeks
-import com.example.subtrack.view.components.TombolUtama
+import com.example.subtrack.view.components.FormTextField
+import com.example.subtrack.view.components.PasswordField
+import com.example.subtrack.view.components.PrimaryButton
 import com.example.subtrack.viewmodel.AppViewModelProvider
 import com.example.subtrack.viewmodel.auth.LoginViewModel
 
 // Layar masuk: email dan password
 @Composable
 fun LoginScreen(
-    onLoginBerhasil: () -> Unit,
-    onKeRegister: () -> Unit,
+    onLoginSuccess: () -> Unit,
+    onGoToRegister: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
@@ -28,18 +28,18 @@ fun LoginScreen(
     val focusManager = LocalFocusManager.current
 
     // Login sukses -> lanjut ke layar berikutnya (diatur navigasi)
-    LaunchedEffect(uiState.berhasil) {
-        if (uiState.berhasil) onLoginBerhasil()
+    LaunchedEffect(uiState.succeeded) {
+        if (uiState.succeeded) onLoginSuccess()
     }
 
-    KerangkaAuth(
-        judulRes = R.string.login_title,
-        subjudulRes = R.string.login_subtitle,
-        pesanError = uiState.pesanErrorServer ?: uiState.pesanErrorRes?.let { stringResource(it) },
-        onPesanErrorTampil = viewModel::hapusPesanError,
+    AuthScaffold(
+        titleRes = R.string.login_title,
+        subtitleRes = R.string.login_subtitle,
+        errorMessage = uiState.serverErrorMessage ?: uiState.errorMessageRes?.let { stringResource(it) },
+        onErrorMessageShown = viewModel::clearErrorMessage,
         modifier = modifier
     ) {
-        FieldTeks(
+        FormTextField(
             value = uiState.email,
             onValueChange = viewModel::onEmailChange,
             labelRes = R.string.label_email,
@@ -48,7 +48,7 @@ fun LoginScreen(
             enabled = !uiState.isLoading,
             keyboardType = KeyboardType.Email
         )
-        FieldPassword(
+        PasswordField(
             value = uiState.password,
             onValueChange = viewModel::onPasswordChange,
             labelRes = R.string.label_password,
@@ -61,18 +61,18 @@ fun LoginScreen(
                 viewModel.login()
             })
         )
-        TombolUtama(
-            teksRes = R.string.login_button,
+        PrimaryButton(
+            textRes = R.string.login_button,
             isLoading = uiState.isLoading,
             onClick = {
                 focusManager.clearFocus()
                 viewModel.login()
             }
         )
-        TautanAuth(
-            teksRes = R.string.login_belum_punya_akun,
+        AuthLink(
+            textRes = R.string.login_no_account,
             enabled = !uiState.isLoading,
-            onClick = onKeRegister
+            onClick = onGoToRegister
         )
     }
 }
