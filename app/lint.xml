@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Konfigurasi lint. Teks aplikasi berbahasa Indonesia, jadi dua pemeriksaan
+     berbasis bahasa Inggris dimatikan supaya tidak muncul peringatan palsu. -->
+<lint>
+    <!-- Bahasa Indonesia tidak membedakan bentuk tunggal/jamak ("1 hari", "3 hari") -->
+    <issue id="PluralsCandidate" severity="ignore" />
+    <!-- Kamus ejaan lint berbahasa Inggris, contoh "Populer" dianggap salah ketik -->
+    <issue id="Typos" severity="ignore" />
+</lint>
