@@ -40,6 +40,7 @@ import com.example.subtrack.model.dto.Role
 import com.example.subtrack.view.catalog.CatalogScreen
 import com.example.subtrack.view.dashboard.DashboardScreen
 import com.example.subtrack.view.group.GroupScreen
+import com.example.subtrack.view.navigation.route.MainMenu
 import com.example.subtrack.view.profile.ProfileScreen
 import com.example.subtrack.view.subscription.SubscriptionScreen
 import com.example.subtrack.view.theme.Motion

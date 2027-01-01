@@ -1,5 +1,16 @@
 package com.example.subtrack.view.navigation
 
+import com.example.subtrack.view.navigation.route.GroupDetailDestination
+import com.example.subtrack.view.navigation.route.GroupFormDestination
+import com.example.subtrack.view.navigation.route.LoginDestination
+import com.example.subtrack.view.navigation.route.MainDestination
+import com.example.subtrack.view.navigation.route.MainMenu
+import com.example.subtrack.view.navigation.route.MemberFormDestination
+import com.example.subtrack.view.navigation.route.PaymentFormDestination
+import com.example.subtrack.view.navigation.route.RegisterDestination
+import com.example.subtrack.view.navigation.route.ServiceFormDestination
+import com.example.subtrack.view.navigation.route.SubscriptionDetailDestination
+import com.example.subtrack.view.navigation.route.SubscriptionFormDestination
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -38,6 +38,16 @@ import com.example.subtrack.view.components.LoadingView
 import com.example.subtrack.view.group.GroupDetailScreen
 import com.example.subtrack.view.group.GroupFormScreen
 import com.example.subtrack.view.member.MemberFormScreen
+import com.example.subtrack.view.navigation.route.GroupDetailDestination
+import com.example.subtrack.view.navigation.route.GroupFormDestination
+import com.example.subtrack.view.navigation.route.LoginDestination
+import com.example.subtrack.view.navigation.route.MainDestination
+import com.example.subtrack.view.navigation.route.MemberFormDestination
+import com.example.subtrack.view.navigation.route.PaymentFormDestination
+import com.example.subtrack.view.navigation.route.RegisterDestination
+import com.example.subtrack.view.navigation.route.ServiceFormDestination
+import com.example.subtrack.view.navigation.route.SubscriptionDetailDestination
+import com.example.subtrack.view.navigation.route.SubscriptionFormDestination
 import com.example.subtrack.view.payment.PaymentFormScreen
 import com.example.subtrack.view.subscription.SubscriptionDetailScreen
 import com.example.subtrack.view.subscription.SubscriptionFormScreen
