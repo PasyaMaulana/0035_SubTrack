@@ -22,10 +22,10 @@ SubTrack membantu pengguna mencatat langganan digital (streaming, musik, cloud, 
 | Autentikasi | Register, login, sesi tersimpan, auto refresh token, logout |
 | Dashboard | Estimasi pengeluaran per bulan, total dibayar bulan ini, pengeluaran per kategori, tagihan 14 hari ke depan, ringkasan iuran patungan |
 | Langganan | Daftar dengan pencarian dan filter status, detail, tambah, ubah, hapus. Tanggal tagihan berikutnya bisa dihitung otomatis oleh server |
-| Catatan Pembayaran | Riwayat dan total pembayaran per langganan, tambah, ubah, hapus |
+| Catatan Pembayaran | Riwayat dan total pembayaran per langganan dengan pencarian dan filter bulan, tambah, ubah, hapus |
 | Foto Bukti | Foto bukti pembayaran dipilih lewat Photo Picker dan disimpan di penyimpanan lokal perangkat |
-| Grup Patungan | Daftar grup dengan progres iuran, detail, tambah, ubah, hapus, dan bisa ditautkan ke langganan |
-| Anggota dan Iuran | Daftar anggota, tambah, ubah, hapus, tandai lunas atau belum lunas. Iuran otomatis dibagi rata |
+| Grup Patungan | Daftar grup dengan pencarian dan progres iuran, detail, mulai periode iuran baru, tambah, ubah, hapus, dan bisa ditautkan ke langganan |
+| Anggota dan Iuran | Daftar anggota dengan pencarian dan filter status, tambah, ubah, hapus, tandai lunas atau belum lunas. Iuran otomatis dibagi rata |
 | Ekspor Laporan | Daftar langganan dan riwayat pembayaran diekspor ke file CSV lalu dibagikan |
 | Profil | Data akun dan logout |
 
@@ -48,9 +48,13 @@ SubTrack membantu pengguna mencatat langganan digital (streaming, musik, cloud, 
 | Penyimpanan sesi | DataStore Preferences |
 | Gambar | Coil (`AsyncImage`) dan Photo Picker |
 | Berbagi file | FileProvider dan `Intent.ACTION_SEND` |
+| Font | Plus Jakarta Sans (SIL Open Font License 1.1, lisensi di `licenses/PlusJakartaSans-OFL.txt`) |
+| Pengujian | JUnit 4 dan kotlinx-coroutines-test |
 | Minimum SDK | API 26 (Android 8.0), target SDK 37 |
 
 Semua teks, ukuran, dan warna disimpan di resource (`strings.xml`, `dimens.xml`, `colors.xml`, dan tema), tanpa nilai yang ditulis langsung di kode.
+
+Nama di kode (package, class, fungsi, variabel) dan nama resource memakai bahasa Inggris, sedangkan teks yang tampil di aplikasi dan komentar kode memakai bahasa Indonesia.
 
 ## 3. Struktur Project
 
@@ -65,11 +69,11 @@ app/src/main/java/com/example/subtrack/
 │   ├── local/               SessionManager (DataStore)
 │   └── repository/          repository per fitur
 ├── viewmodel/               VIEWMODEL, dikelompokkan per fitur
-│   └── auth/ katalog/ langganan/ pembayaran/ grup/ anggota/ dashboard/ profil/
+│   └── auth/ catalog/ subscription/ payment/ group/ member/ dashboard/ profile/
 ├── view/                    VIEW (Composable), dikelompokkan per fitur
-│   ├── auth/ katalog/ langganan/ pembayaran/ grup/ anggota/ dashboard/ profil/
+│   ├── auth/ catalog/ subscription/ payment/ group/ member/ dashboard/ profile/
 │   ├── components/          komponen reusable
-│   ├── navigation/          NavGraph dan destinasi
+│   ├── navigation/          NavGraph, MainScreen, dan route/ (satu file per tujuan)
 │   └── theme/               tema aplikasi
 └── util/                    format rupiah dan tanggal, foto bukti, ekspor CSV
 ```
@@ -101,6 +105,16 @@ Secara default aplikasi menghubungi `http://10.0.2.2:3000/api/v1/`, yaitu alamat
 4. Izinkan Node.js di Windows Firewall bila diminta.
 5. Di Android 17 ke atas, izinkan akses jaringan lokal saat aplikasi pertama kali dibuka.
 
+### Menjalankan Unit Test
+
+Unit test tidak membutuhkan backend maupun emulator:
+
+```
+./gradlew :app:testDebugUnitTest
+```
+
+Yang diuji: format Rupiah dan tanggal, penanda tagihan mendesak di dashboard, pemetaan error dari server, pencarian grup dan anggota, serta validasi dan alur simpan semua form.
+
 ## 5. Akun Demo
 
 | Role | Email | Password |
@@ -125,11 +139,11 @@ Secara default aplikasi menghubungi `http://10.0.2.2:3000/api/v1/`, yaitu alamat
 
 ## 7. Progress Mingguan (Weekly Progress)
 
-Berikut linimasa pengembangan yang disusun dari riwayat git commit:
+Berikut linimasa pengembangan yang disusun dari riwayat git commit.
 
-### 📅 Minggu 1 (12 November 2026)
+### 📅 Minggu 1 (12 - 18 November 2026)
 
-- **Inisialisasi Repository dan Project** (`cac1c5f`, `3823cf0`, `5589d3e`): struktur folder, project Android Jetpack Compose, serta README awal dengan tabel status fitur. Dikerjakan pada 22 November 2026 (commit minggu 1 terlambat dengan izin dosen).
+- **Inisialisasi Repository dan Project** (`cac1c5f`, `3823cf0`, `5589d3e`): struktur folder, project Android Jetpack Compose, serta README awal dengan tabel status fitur. Dikerjakan pada 22 November 2026.
 
 ### 📅 Minggu 2 (19 - 25 November 2026)
 
@@ -145,3 +159,30 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit:
 - **Langganan dan Pembayaran** (`124b3d0`, `d7f08ec`, `883f5af`): daftar, detail, form tambah dan ubah langganan dengan input rupiah, serta catatan pembayaran dengan foto bukti di penyimpanan lokal.
 - **Grup Patungan dan Anggota** (`8b56519`, `340f82e`): grup patungan dengan ringkasan dan progres iuran, serta pengelolaan anggota dan status lunas.
 - **Dashboard, Ekspor, dan Profil** (`bc95e71`, `99f0a09`, `5df5576`): dashboard berbeda untuk User dan Admin, ekspor laporan langganan dan pembayaran ke CSV, serta halaman profil dan logout.
+
+### 📅 Minggu 4 (3 - 9 Desember 2026)
+
+- **Penamaan Kode** (`51345ad`): nama class, fungsi, dan file pada model, repository, dan util diseragamkan ke bahasa Inggris.
+- **Identitas Visual** (`a1ab555`): ikon aplikasi, font Plus Jakarta Sans, serta tema warna terang dan gelap.
+
+### 📅 Minggu 5 (10 - 16 Desember 2026)
+
+- **Pencarian dan Periode Iuran** (`512363d`): pencarian dan filter pada pembayaran, grup, dan anggota, serta mulai periode iuran baru.
+- **ViewModel** (`185e52a`): penamaan ViewModel dan pemetaan error diseragamkan.
+
+### 📅 Minggu 6 (17 - 23 Desember 2026)
+
+- **Komponen Tampilan** (`0fc55ef`): skeleton loading, header, kartu, dan avatar yang dipakai bersama.
+- **Katalog, Langganan, dan Pembayaran** (`1d40a81`): tampilan diperbarui dengan komponen bersama.
+
+### 📅 Minggu 7 (24 - 30 Desember 2026)
+
+- **Grup dan Anggota** (`f3b67b2`): tampilan grup patungan, progres iuran, dan daftar anggota diperbarui.
+- **Dashboard, Profil, dan Navigasi** (`0ada69d`): tampilan dashboard, profil, login, register, dan navigasi diperbarui.
+- **Pengujian** (`13c09af`): unit test ViewModel, navigasi, dan utilitas.
+
+### 📅 Minggu 8 (31 Desember 2026 - 6 Januari 2027)
+
+- **Validasi Form** (`829f9ee`): semua form disesuaikan dengan aturan backend, dan tanggal tagihan berikutnya harus sesuai siklus tagihan.
+- **Pengujian Validasi** (`8e23329`): unit test semua form dan pengujian batas tanggal di kalender.
+- **Struktur Navigasi** (`277fa3f`): setiap tujuan navigasi dan definisi tab bottom navigation dipisah ke file sendiri di `view/navigation/route`.
