@@ -15,6 +15,10 @@ class FakeGroupRepository : GroupRepository {
     var responseDelayMs = 0L
     var newPeriodResult: ApiResult<Group> = ApiResult.Success(GROUP.copy(summary = GroupSummary(memberCount = 2)))
     var newPeriodCalls = 0
+    var detail = GROUP
+    var saveResult: ApiResult<Group> = ApiResult.Success(GROUP)
+    val addRequests = mutableListOf<GroupRequest>()
+    val updateRequests = mutableListOf<UpdateGroupRequest>()
     val queries = mutableListOf<String?>()
     val completed = mutableListOf<String?>()
 
@@ -25,7 +29,7 @@ class FakeGroupRepository : GroupRepository {
         return ApiResult.Success(groups)
     }
 
-    override suspend fun groupDetail(id: Int): ApiResult<Group> = ApiResult.Success(GROUP)
+    override suspend fun groupDetail(id: Int): ApiResult<Group> = ApiResult.Success(detail)
 
     override suspend fun startNewPeriod(id: Int): ApiResult<Group> {
         newPeriodCalls++
@@ -33,9 +37,16 @@ class FakeGroupRepository : GroupRepository {
         return newPeriodResult
     }
 
-    override suspend fun addGroup(request: GroupRequest): ApiResult<Group> = ApiResult.Success(GROUP)
+    override suspend fun addGroup(request: GroupRequest): ApiResult<Group> {
+        addRequests += request
+        delay(responseDelayMs)
+        return saveResult
+    }
 
-    override suspend fun updateGroup(id: Int, request: UpdateGroupRequest): ApiResult<Group> = ApiResult.Success(GROUP)
+    override suspend fun updateGroup(id: Int, request: UpdateGroupRequest): ApiResult<Group> {
+        updateRequests += request
+        return saveResult
+    }
 
     override suspend fun deleteGroup(id: Int): ApiResult<Unit> = ApiResult.Success(Unit)
 
