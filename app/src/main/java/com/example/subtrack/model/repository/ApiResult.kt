@@ -66,6 +66,7 @@ private fun readErrorBody(json: Json, e: HttpException): ApiResult.Failure {
         401 -> R.string.error_session_expired
         403 -> R.string.error_not_allowed
         404 -> R.string.error_not_found
+        409 -> R.string.error_conflict
         else -> R.string.error_general
     }
     val body = try {

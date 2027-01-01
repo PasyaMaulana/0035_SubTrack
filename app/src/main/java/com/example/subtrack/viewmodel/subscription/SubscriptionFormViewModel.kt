@@ -17,13 +17,22 @@ import com.example.subtrack.model.dto.UpdateSubscriptionRequest
 import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.ServiceRepository
 import com.example.subtrack.model.repository.SubscriptionRepository
+import com.example.subtrack.util.MONEY_MAX_DIGITS
+import com.example.subtrack.util.cleanName
+import com.example.subtrack.util.itemNameError
+import com.example.subtrack.util.moneyError
+import com.example.subtrack.util.nextBillingRange
+import com.example.subtrack.util.optionalTextError
 import com.example.subtrack.util.parseApiDate
+import com.example.subtrack.util.paymentMethodError
+import com.example.subtrack.util.planDateError
 import com.example.subtrack.util.todayApi
 import com.example.subtrack.viewmodel.ScreenMessage
 import com.example.subtrack.viewmodel.mapFieldErrors
 import com.example.subtrack.viewmodel.toScreenMessage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 // Field form langganan beserta nama field JSON-nya di backend (untuk memetakan errors[])
 enum class SubscriptionField(val api: String) {
@@ -90,6 +99,9 @@ class SubscriptionFormViewModel(
     // Data asli saat mode ubah, dipakai untuk mencari field yang berubah
     private var original: Subscription? = null
 
+    // Isi form saat data lama selesai dimuat; null = mode tambah
+    private var initialForm: SubscriptionFormUiState? = null
+
     init {
         loadData()
     }
@@ -122,12 +134,15 @@ class SubscriptionFormViewModel(
 
     // Input harga hanya menerima angka; panjang dibatasi supaya tidak melebihi batas Long
     fun onPriceChange(value: String) {
-        if (value.all { it.isDigit() } && value.length <= PRICE_MAX_DIGITS) {
+        if (value.all { it.isDigit() } && value.length <= MONEY_MAX_DIGITS) {
             edit(SubscriptionField.PRICE) { copy(price = value) }
         }
     }
 
-    fun onCycleChange(value: BillingCycle) = edit(SubscriptionField.CYCLE) { copy(cycle = value) }
+    // Siklus berubah -> error tagihan berikutnya ikut dihapus karena rentangnya ikut berubah
+    fun onCycleChange(value: BillingCycle) = edit(SubscriptionField.CYCLE, SubscriptionField.NEXT_BILLING) {
+        copy(cycle = value)
+    }
 
     // Tanggal mulai berubah -> error urutan tanggal di tagihan berikutnya ikut dihapus
     fun onStartDateChange(value: String) = edit(SubscriptionField.START_DATE, SubscriptionField.NEXT_BILLING) {
@@ -147,7 +162,7 @@ class SubscriptionFormViewModel(
     }
 
     fun save() {
-        if (uiState.isSaving || !validate()) return
+        if (uiState.isSaving || uiState.doneMessage != null || !validate()) return
         val form = uiState
         val serviceId = form.serviceId ?: return
         val price = form.price.toLongOrNull() ?: return
@@ -171,7 +186,7 @@ class SubscriptionFormViewModel(
                 subscriptionRepository.addSubscription(
                     SubscriptionRequest(
                         serviceId = serviceId,
-                        planName = form.planName.trim(),
+                        planName = cleanName(form.planName),
                         price = price,
                         billingCycle = form.cycle,
                         startDate = form.startDate,
@@ -196,7 +211,7 @@ class SubscriptionFormViewModel(
         serviceId: Int,
         price: Long
     ): UpdateSubscriptionRequest? {
-        val plan = form.planName.trim()
+        val plan = cleanName(form.planName)
         val method = form.paymentMethod.trim()
         val notes = form.notes.trim()
         val request = UpdateSubscriptionRequest(
@@ -239,6 +254,7 @@ class SubscriptionFormViewModel(
             status = subscription.status,
             notes = subscription.notes.orEmpty()
         )
+        initialForm = uiState
     }
 
     // Ubah state dan hapus error (lokal dan server) milik field yang diedit
@@ -273,46 +289,62 @@ class SubscriptionFormViewModel(
 
         if (form.serviceId == null) error[SubscriptionField.SERVICE] = R.string.error_service_required
 
-        val plan = form.planName.trim()
-        when {
-            plan.isEmpty() -> error[SubscriptionField.PLAN] = R.string.error_required
-            plan.length > PLAN_MAX -> error[SubscriptionField.PLAN] = R.string.error_plan_name_too_long
-        }
+        itemNameError(form.planName, PLAN_MIN..PLAN_MAX, R.string.error_plan_name_too_long)
+            ?.let { error[SubscriptionField.PLAN] = it }
+        moneyError(form.price, allowZero = true)?.let { error[SubscriptionField.PRICE] = it }
+        planDateError(form.startDate)?.let { error[SubscriptionField.START_DATE] = it }
+        nextBillingError(form)?.let { error[SubscriptionField.NEXT_BILLING] = it }
+        paymentMethodError(form.paymentMethod)?.let { error[SubscriptionField.METHOD] = it }
+        optionalTextError(form.notes, R.string.error_notes_too_long)?.let { error[SubscriptionField.NOTES] = it }
 
-        // Harga bilangan bulat >= 0 (input sudah hanya angka, jadi tidak mungkin negatif)
-        when {
-            form.price.isEmpty() -> error[SubscriptionField.PRICE] = R.string.error_required
-            form.price.toLongOrNull() == null -> error[SubscriptionField.PRICE] = R.string.error_invalid_number
-        }
+        val errorLocal = error.filter { (field, res) -> res == R.string.error_required || !isUnchanged(field, form) }
+        uiState = form.copy(errorLocal = errorLocal, errorServer = emptyMap())
+        return errorLocal.isEmpty()
+    }
 
-        val start = parseApiDate(form.startDate)
-        if (start == null) error[SubscriptionField.START_DATE] = R.string.error_required
+    // Mode ubah: field yang tidak diubah tidak dikirim, jadi data lama tidak ikut divalidasi (sama dengan backend).
+    // Field wajib yang kosong tetap ditandai.
+    private fun isUnchanged(field: SubscriptionField, form: SubscriptionFormUiState): Boolean {
+        val initial = initialForm ?: return false
+        return form.valueOf(field) == initial.valueOf(field)
+    }
 
-        // Tanggal tagihan opsional, tetapi tidak boleh sebelum tanggal mulai
-        val bill = parseApiDate(form.nextBilling)
-        if (start != null && bill != null && bill.isBefore(start)) {
-            error[SubscriptionField.NEXT_BILLING] = R.string.error_bill_before_start
-        }
+    private fun SubscriptionFormUiState.valueOf(field: SubscriptionField): Any? = when (field) {
+        SubscriptionField.SERVICE -> serviceId
+        SubscriptionField.PLAN -> planName
+        SubscriptionField.PRICE -> price
+        SubscriptionField.CYCLE -> cycle
+        SubscriptionField.START_DATE -> startDate
+        SubscriptionField.NEXT_BILLING -> Triple(startDate, cycle, nextBilling) // rentangnya ikut tanggal mulai dan siklus
+        SubscriptionField.METHOD -> paymentMethod
+        SubscriptionField.STATUS -> status
+        SubscriptionField.NOTES -> notes
+    }
 
-        if (form.paymentMethod.trim().length > METHOD_MAX) {
-            error[SubscriptionField.METHOD] = R.string.error_method_too_long
-        }
-        if (form.notes.trim().length > NOTES_MAX) {
-            error[SubscriptionField.NOTES] = R.string.error_notes_too_long
-        }
+    // Rentang tagihan berikutnya untuk tanggal mulai dan siklus yang sedang dipilih; null = tanggal mulai kosong
+    fun billingRange(): ClosedRange<LocalDate>? = parseApiDate(uiState.startDate)
+        ?.let { nextBillingRange(it, uiState.cycle, allowFollowing = isEditMode) }
 
-        uiState = form.copy(errorLocal = error, errorServer = emptyMap())
-        return error.isEmpty()
+    // Tagihan berikutnya opsional. Jika diisi, tidak boleh sebelum tanggal mulai dan harus sesuai siklus.
+    private fun nextBillingError(form: SubscriptionFormUiState): Int? {
+        if (form.nextBilling.isEmpty()) return null
+        planDateError(form.nextBilling)?.let { return it }
+        val start = parseApiDate(form.startDate) ?: return null
+        val bill = parseApiDate(form.nextBilling) ?: return null
+        val range = billingRange() ?: return null
+        return when {
+            bill < start -> R.string.error_bill_before_start
+            bill !in range -> R.string.error_bill_cycle_mismatch
+            else -> null
+        }
     }
 
     companion object {
         // Nama argumen navigasi, dipakai juga oleh Destinasi
         const val ARG_ID = "id"
 
+        private const val PLAN_MIN = 1
         private const val PLAN_MAX = 50
-        private const val METHOD_MAX = 30
-        private const val NOTES_MAX = 255
-        private const val PRICE_MAX_DIGITS = 12
         private const val DATE_LENGTH = 10
     }
 }

@@ -1,6 +1,5 @@
 package com.example.subtrack.viewmodel.auth
 
-import android.util.Patterns
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.subtrack.R
 import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.AuthRepository
+import com.example.subtrack.util.emailError
 import com.example.subtrack.viewmodel.mapFieldErrors
 import kotlinx.coroutines.launch
 
@@ -48,7 +48,7 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
     }
 
     fun login() {
-        if (uiState.isLoading || !validate()) return
+        if (uiState.isLoading || uiState.succeeded || !validate()) return
 
         uiState = uiState.copy(isLoading = true, serverErrorMessage = null, errorMessageRes = null)
         viewModelScope.launch {
@@ -76,13 +76,8 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     // Validasi lokal sebelum request dikirim
     private fun validate(): Boolean {
-        val email = uiState.email.trim()
-        val errorEmail = when {
-            email.isEmpty() -> R.string.error_required
-            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> R.string.error_invalid_email
-            else -> null
-        }
-        val errorPassword = if (uiState.password.isEmpty()) R.string.error_required else null
+        val errorEmail = emailError(uiState.email)
+        val errorPassword = if (uiState.password.isBlank()) R.string.error_required else null
 
         uiState = uiState.copy(
             errorEmail = errorEmail,

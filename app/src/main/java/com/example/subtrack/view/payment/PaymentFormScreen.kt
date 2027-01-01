@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.subtrack.R
+import com.example.subtrack.util.todayDate
 import com.example.subtrack.view.components.AppCard
 import com.example.subtrack.view.components.DateField
 import com.example.subtrack.view.components.ErrorView
@@ -150,6 +151,7 @@ private fun PaymentFormContent(viewModel: PaymentFormViewModel, modifier: Modifi
                 value = uiState.paymentDate,
                 onValueChange = viewModel::onPaymentDateChange,
                 labelRes = R.string.label_payment_date,
+                maxDate = todayDate(),
                 errorServer = errorServer[PaymentField.DATE],
                 errorRes = errorLocal[PaymentField.DATE],
                 enabled = inputEnabled

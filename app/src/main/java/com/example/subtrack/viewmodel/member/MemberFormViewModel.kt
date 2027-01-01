@@ -13,7 +13,15 @@ import com.example.subtrack.model.dto.Member
 import com.example.subtrack.model.dto.MemberRequest
 import com.example.subtrack.model.dto.UpdateMemberRequest
 import com.example.subtrack.model.repository.ApiResult
+import com.example.subtrack.model.repository.GroupRepository
 import com.example.subtrack.model.repository.MemberRepository
+import com.example.subtrack.util.MONEY_MAX_DIGITS
+import com.example.subtrack.util.cleanName
+import com.example.subtrack.util.contactError
+import com.example.subtrack.util.moneyError
+import com.example.subtrack.util.optionalTextError
+import com.example.subtrack.util.paidDateError
+import com.example.subtrack.util.personNameError
 import com.example.subtrack.util.todayApi
 import com.example.subtrack.viewmodel.ScreenMessage
 import com.example.subtrack.viewmodel.mapFieldErrors
@@ -58,7 +66,8 @@ sealed interface MemberFormLoadState {
 
 class MemberFormViewModel(
     savedStateHandle: SavedStateHandle,
-    private val memberRepository: MemberRepository
+    private val memberRepository: MemberRepository,
+    private val groupRepository: GroupRepository
 ) : ViewModel() {
 
     private val groupId: Int = checkNotNull(savedStateHandle.get<Int>(ARG_GROUP_ID))
@@ -78,8 +87,22 @@ class MemberFormViewModel(
     // Data asli saat mode ubah (untuk mencari field yang berubah)
     private var original: Member? = null
 
+    // Isi form saat data lama selesai dimuat; null = mode tambah
+    private var initialForm: MemberFormUiState? = null
+
+    // Total biaya grup, batas atas iuran. Dimuat di belakang layar; null (belum atau gagal dimuat) = dicek server saja.
+    private var groupTotalCost: Long? = null
+
     init {
         if (isEditMode) loadData()
+        loadGroupTotal()
+    }
+
+    private fun loadGroupTotal() {
+        viewModelScope.launch {
+            val result = groupRepository.groupDetail(groupId)
+            if (result is ApiResult.Success) groupTotalCost = result.data.totalCost
+        }
     }
 
     fun loadData() {
@@ -102,7 +125,7 @@ class MemberFormViewModel(
 
     // Hanya angka; panjang dibatasi sesuai kolom DECIMAL(12,0) di backend
     fun onDuesChange(value: String) {
-        if (value.all { it.isDigit() } && value.length <= DUES_MAX_DIGITS) {
+        if (value.all { it.isDigit() } && value.length <= MONEY_MAX_DIGITS) {
             edit(MemberField.DUES) { copy(dues = value) }
         }
     }
@@ -121,7 +144,7 @@ class MemberFormViewModel(
     }
 
     fun save() {
-        if (uiState.isSaving || !validate()) return
+        if (uiState.isSaving || uiState.doneMessage != null || !validate()) return
         val form = uiState
 
         val id = memberId
@@ -141,7 +164,7 @@ class MemberFormViewModel(
                 memberRepository.addMember(
                     groupId,
                     MemberRequest(
-                        memberName = form.name.trim(),
+                        memberName = cleanName(form.name),
                         contact = form.contact.trim().ifEmpty { null },
                         // null = dibagi rata oleh server
                         shareAmount = form.dues.toLongOrNull(),
@@ -168,12 +191,13 @@ class MemberFormViewModel(
             paymentDate = member.paidAt?.take(DATE_LENGTH).orEmpty(),
             notes = member.note.orEmpty()
         )
+        initialForm = uiState
     }
 
     // Hanya field yang berubah yang diisi. Teks yang dikosongkan dikirim "" (aturan PUT backend).
     // Lunas dengan tanggal kosong dikirim tanggal hari ini; belum lunas tidak mengirim tanggal.
     private fun buildUpdateRequest(form: MemberFormUiState, original: Member): UpdateMemberRequest? {
-        val name = form.name.trim()
+        val name = cleanName(form.name)
         val contact = form.contact.trim()
         val notes = form.notes.trim()
         val originalDate = original.paidAt?.take(DATE_LENGTH)
@@ -220,26 +244,48 @@ class MemberFormViewModel(
         val form = uiState
         val error = mutableMapOf<MemberField, Int>()
 
-        val name = form.name.trim()
-        when {
-            name.isEmpty() -> error[MemberField.NAME] = R.string.error_required
-            name.length !in NAME_MIN..NAME_MAX -> error[MemberField.NAME] = R.string.error_member_name_range
+        personNameError(
+            form.name,
+            NAME_MIN..NAME_MAX,
+            tooShortRes = R.string.error_member_name_range,
+            tooLongRes = R.string.error_member_name_range
+        )?.let { error[MemberField.NAME] = it }
+        contactError(form.contact)?.let { error[MemberField.CONTACT] = it }
+        duesError(form.dues)?.let { error[MemberField.DUES] = it }
+
+        // Tanggal bayar hanya berlaku saat Lunas; kosong = diisi hari ini
+        if (form.status == DuesStatus.LUNAS && form.paymentDate.isNotEmpty()) {
+            paidDateError(form.paymentDate)?.let { error[MemberField.DATE] = it }
         }
+        optionalTextError(form.notes, R.string.error_notes_too_long)?.let { error[MemberField.NOTES] = it }
 
-        if (form.contact.trim().length > CONTACT_MAX) error[MemberField.CONTACT] = R.string.error_contact_too_long
+        val errorLocal = error.filter { (field, res) -> res == R.string.error_required || !isUnchanged(field, form) }
+        uiState = form.copy(errorLocal = errorLocal, errorServer = emptyMap())
+        return errorLocal.isEmpty()
+    }
 
-        // Iuran opsional saat tambah (dibagi rata), wajib saat ubah karena server tidak bisa mengosongkannya
-        val dues = form.dues.toLongOrNull()
-        when {
-            form.dues.isEmpty() -> if (isEditMode) error[MemberField.DUES] = R.string.error_required
-            dues == null -> error[MemberField.DUES] = R.string.error_invalid_number
-            dues <= 0 -> error[MemberField.DUES] = R.string.error_must_be_positive
-        }
+    // Mode ubah: field yang tidak diubah tidak dikirim, jadi data lama tidak ikut divalidasi (sama dengan backend).
+    // Field wajib yang kosong tetap ditandai.
+    private fun isUnchanged(field: MemberField, form: MemberFormUiState): Boolean {
+        val initial = initialForm ?: return false
+        return form.valueOf(field) == initial.valueOf(field)
+    }
 
-        if (form.notes.trim().length > NOTES_MAX) error[MemberField.NOTES] = R.string.error_notes_too_long
+    private fun MemberFormUiState.valueOf(field: MemberField): Any? = when (field) {
+        MemberField.NAME -> name
+        MemberField.CONTACT -> contact
+        MemberField.DUES -> dues
+        MemberField.STATUS -> status
+        MemberField.DATE -> paymentDate
+        MemberField.NOTES -> notes
+    }
 
-        uiState = form.copy(errorLocal = error, errorServer = emptyMap())
-        return error.isEmpty()
+    // Iuran opsional saat tambah (dibagi rata), wajib saat ubah karena server tidak bisa mengosongkannya
+    private fun duesError(dues: String): Int? {
+        if (dues.isEmpty() && !isEditMode) return null
+        moneyError(dues)?.let { return it }
+        val total = groupTotalCost ?: return null
+        return if (dues.toLong() > total) R.string.error_dues_over_total else null
     }
 
     companion object {
@@ -249,9 +295,6 @@ class MemberFormViewModel(
 
         private const val NAME_MIN = 2
         private const val NAME_MAX = 50
-        private const val CONTACT_MAX = 100
-        private const val NOTES_MAX = 255
-        private const val DUES_MAX_DIGITS = 12
         private const val DATE_LENGTH = 10
         private const val GROUP_FULL_CODE = 409
     }

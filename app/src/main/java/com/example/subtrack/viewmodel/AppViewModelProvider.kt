@@ -110,8 +110,10 @@ object AppViewModelProvider {
             MemberListViewModel(createSavedStateHandle(), subTrackApplication().container.memberRepository)
         }
         initializer {
-            // SavedStateHandle berisi id grup dan id anggota (mode ubah)
-            MemberFormViewModel(createSavedStateHandle(), subTrackApplication().container.memberRepository)
+            // SavedStateHandle berisi id grup dan id anggota (mode ubah).
+            // GroupRepository dipakai untuk membaca total biaya grup, batas atas iuran.
+            val container = subTrackApplication().container
+            MemberFormViewModel(createSavedStateHandle(), container.memberRepository, container.groupRepository)
         }
     }
 }

@@ -51,8 +51,13 @@ fun dateToApi(displayDate: String): String? = try {
     null
 }
 
+// Backend menghitung "hari ini" menurut WIB, jadi form memakai zona yang sama
+private val SERVER_ZONE: ZoneId = ZoneId.of("Asia/Jakarta")
+
+fun todayDate(): LocalDate = LocalDate.now(SERVER_ZONE)
+
 // Tanggal hari ini dalam format API, dipakai sebagai nilai awal form
-fun todayApi(): String = LocalDate.now().format(FORMAT_API)
+fun todayApi(): String = todayDate().format(FORMAT_API)
 
 // DatePicker Material 3 memakai milidetik UTC tengah malam, jadi konversinya memakai UTC
 fun millisToApiDate(millis: Long): String =

@@ -24,6 +24,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subtrack.R
 import com.example.subtrack.model.dto.BillingCycle
 import com.example.subtrack.model.dto.SubscriptionStatus
+import com.example.subtrack.util.MIN_DATE
+import com.example.subtrack.util.maxPlanDate
 import com.example.subtrack.view.components.ChoiceField
 import com.example.subtrack.view.components.DateField
 import com.example.subtrack.view.components.EnumChoiceField
@@ -149,16 +151,21 @@ private fun SubscriptionFormContent(viewModel: SubscriptionFormViewModel, modifi
                 value = uiState.startDate,
                 onValueChange = viewModel::onStartDateChange,
                 labelRes = R.string.label_start_date,
+                maxDate = maxPlanDate(),
                 errorServer = errorServer[SubscriptionField.START_DATE],
                 errorRes = errorLocal[SubscriptionField.START_DATE],
                 enabled = inputEnabled
             )
+            val billingRange = viewModel.billingRange()
             // Saat tambah boleh dikosongkan (dihitung server). Saat ubah server tidak menghitung ulang,
             // jadi tanggal lama wajib tetap ada dan tidak bisa dikosongkan.
             DateField(
                 value = uiState.nextBilling,
                 onValueChange = viewModel::onNextBillingChange,
                 labelRes = R.string.label_next_bill,
+                // Hanya tanggal di sekitar jadwal siklusnya yang bisa dipilih
+                minDate = billingRange?.start ?: MIN_DATE,
+                maxDate = billingRange?.endInclusive ?: maxPlanDate(),
                 errorServer = errorServer[SubscriptionField.NEXT_BILLING],
                 errorRes = errorLocal[SubscriptionField.NEXT_BILLING],
                 supportingRes = if (viewModel.isEditMode) null else R.string.hint_next_bill,

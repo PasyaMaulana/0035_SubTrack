@@ -18,6 +18,11 @@ import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.GroupRepository
 import com.example.subtrack.model.repository.ServiceRepository
 import com.example.subtrack.model.repository.SubscriptionRepository
+import com.example.subtrack.util.MONEY_MAX_DIGITS
+import com.example.subtrack.util.cleanName
+import com.example.subtrack.util.itemNameError
+import com.example.subtrack.util.moneyError
+import com.example.subtrack.util.optionalTextError
 import com.example.subtrack.viewmodel.ScreenMessage
 import com.example.subtrack.viewmodel.mapFieldErrors
 import com.example.subtrack.viewmodel.toScreenMessage
@@ -92,6 +97,9 @@ class GroupFormViewModel(
     // Data asli saat mode ubah, dipakai untuk mencari field yang berubah
     private var original: Group? = null
 
+    // Isi form saat data lama selesai dimuat; null = mode tambah
+    private var initialForm: GroupFormUiState? = null
+
     init {
         loadData()
     }
@@ -141,12 +149,13 @@ class GroupFormViewModel(
             )
         }
 
-    fun onWithoutSubscription() = edit(GroupField.SUBSCRIPTION) { copy(subscriptionId = null) }
+    // Error "layanan harus sama" tidak berlaku lagi jika langganannya dilepas
+    fun onWithoutSubscription() = edit(GroupField.SUBSCRIPTION, GroupField.SERVICE) { copy(subscriptionId = null) }
 
     fun onNameChange(value: String) = edit(GroupField.NAME) { copy(name = value) }
 
     fun onTotalCostChange(value: String) {
-        if (value.all { it.isDigit() } && value.length <= TOTAL_MAX_DIGITS) {
+        if (value.all { it.isDigit() } && value.length <= MONEY_MAX_DIGITS) {
             edit(GroupField.TOTAL) { copy(totalCost = value) }
         }
     }
@@ -173,7 +182,7 @@ class GroupFormViewModel(
     }
 
     fun save() {
-        if (uiState.isSaving || !validate()) return
+        if (uiState.isSaving || uiState.doneMessage != null || !validate()) return
         val form = uiState
         val serviceId = form.serviceId ?: return
         val total = form.totalCost.toLongOrNull() ?: return
@@ -202,7 +211,7 @@ class GroupFormViewModel(
                     GroupRequest(
                         serviceId = serviceId,
                         subscriptionId = form.subscriptionId,
-                        name = form.name.trim(),
+                        name = cleanName(form.name),
                         totalCost = total,
                         billingCycle = form.cycle,
                         dueDay = dueDay,
@@ -228,7 +237,7 @@ class GroupFormViewModel(
         dueDay: Int,
         maxMembers: Int
     ): UpdateGroupRequest? {
-        val name = form.name.trim()
+        val name = cleanName(form.name)
         val description = form.description.trim()
         val subscription: JsonElement? = when {
             form.subscriptionId == original.subscriptionId -> null
@@ -274,6 +283,7 @@ class GroupFormViewModel(
             maxMembers = group.maxMembers.toString(),
             description = group.description.orEmpty()
         )
+        initialForm = uiState
     }
 
     // Ubah state dan hapus error (lokal dan server) milik field yang diedit
@@ -306,20 +316,16 @@ class GroupFormViewModel(
         val form = uiState
         val error = mutableMapOf<GroupField, Int>()
 
-        if (form.serviceId == null) error[GroupField.SERVICE] = R.string.error_service_required
-
-        val name = form.name.trim()
+        val linkedServiceId = form.selectedSubscription?.serviceId
         when {
-            name.isEmpty() -> error[GroupField.NAME] = R.string.error_required
-            name.length !in NAME_MIN..NAME_MAX -> error[GroupField.NAME] = R.string.error_group_name_range
+            form.serviceId == null -> error[GroupField.SERVICE] = R.string.error_service_required
+            linkedServiceId != null && linkedServiceId != form.serviceId ->
+                error[GroupField.SERVICE] = R.string.error_service_mismatch
         }
 
-        val total = form.totalCost.toLongOrNull()
-        when {
-            form.totalCost.isEmpty() -> error[GroupField.TOTAL] = R.string.error_required
-            total == null -> error[GroupField.TOTAL] = R.string.error_invalid_number
-            total <= 0 -> error[GroupField.TOTAL] = R.string.error_must_be_positive
-        }
+        itemNameError(form.name, NAME_MIN..NAME_MAX, R.string.error_group_name_range)
+            ?.let { error[GroupField.NAME] = it }
+        moneyError(form.totalCost)?.let { error[GroupField.TOTAL] = it }
 
         val dueDay = form.dueDay.toIntOrNull()
         when {
@@ -333,12 +339,35 @@ class GroupFormViewModel(
             form.maxMembers.isEmpty() -> error[GroupField.MAX_MEMBERS] = R.string.error_required
             maxAmount == null || maxAmount !in MEMBERS_MIN..MEMBERS_MAX ->
                 error[GroupField.MAX_MEMBERS] = R.string.error_max_members_range
+            // Mode ubah: kuota tidak boleh di bawah jumlah anggota yang sudah ada
+            maxAmount < (original?.summary?.memberCount ?: 0) ->
+                error[GroupField.MAX_MEMBERS] = R.string.error_max_members_below_count
         }
 
-        if (form.description.trim().length > DESCRIPTION_MAX) error[GroupField.DESCRIPTION] = R.string.error_description_too_long
+        optionalTextError(form.description, R.string.error_description_too_long)
+            ?.let { error[GroupField.DESCRIPTION] = it }
 
-        uiState = form.copy(errorLocal = error, errorServer = emptyMap())
-        return error.isEmpty()
+        val errorLocal = error.filter { (field, res) -> res == R.string.error_required || !isUnchanged(field, form) }
+        uiState = form.copy(errorLocal = errorLocal, errorServer = emptyMap())
+        return errorLocal.isEmpty()
+    }
+
+    // Mode ubah: field yang tidak diubah tidak dikirim, jadi data lama tidak ikut divalidasi (sama dengan backend).
+    // Field wajib yang kosong tetap ditandai.
+    private fun isUnchanged(field: GroupField, form: GroupFormUiState): Boolean {
+        val initial = initialForm ?: return false
+        return form.valueOf(field) == initial.valueOf(field)
+    }
+
+    private fun GroupFormUiState.valueOf(field: GroupField): Any? = when (field) {
+        GroupField.SERVICE -> serviceId to subscriptionId // bergantung pada langganan terkait
+        GroupField.SUBSCRIPTION -> subscriptionId
+        GroupField.NAME -> name
+        GroupField.TOTAL -> totalCost
+        GroupField.CYCLE -> cycle
+        GroupField.DUE_DAY -> dueDay
+        GroupField.MAX_MEMBERS -> maxMembers
+        GroupField.DESCRIPTION -> description
     }
 
     companion object {
@@ -347,12 +376,10 @@ class GroupFormViewModel(
 
         private const val NAME_MIN = 3
         private const val NAME_MAX = 50
-        private const val TOTAL_MAX_DIGITS = 12
         private const val SMALL_NUMBER_MAX_DIGITS = 2
         private const val DUE_DAY_MIN = 1
         private const val DUE_DAY_MAX = 28
         private const val MEMBERS_MIN = 2
         private const val MEMBERS_MAX = 20
-        private const val DESCRIPTION_MAX = 255
     }
 }

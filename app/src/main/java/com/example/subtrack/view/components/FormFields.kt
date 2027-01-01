@@ -22,6 +22,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -40,9 +41,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.example.subtrack.R
 import com.example.subtrack.model.dto.HasLabel
+import com.example.subtrack.util.MIN_DATE
 import com.example.subtrack.util.apiDateToMillis
 import com.example.subtrack.util.displayDate
 import com.example.subtrack.util.millisToApiDate
+import com.example.subtrack.util.parseApiDate
+import com.example.subtrack.util.todayDate
+import java.time.LocalDate
 
 // Teks error yang ditampilkan: pesan server didahulukan, lalu pesan lokal dari strings.xml
 @Composable
@@ -235,13 +240,16 @@ inline fun <reified T> EnumChoiceField(
 // Field tanggal dengan DatePicker Material 3.
 // value dan onValueChange memakai format API (YYYY-MM-DD), yang tampil format Indonesia (5 Des 2026).
 // allowEmpty = true menampilkan tombol hapus, contoh untuk next_billing_date yang opsional.
+// minDate dan maxDate: tanggal di luar batas ini tidak bisa dipilih.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateField(
     value: String,
     onValueChange: (String) -> Unit,
     @StringRes labelRes: Int,
+    maxDate: LocalDate,
     modifier: Modifier = Modifier,
+    minDate: LocalDate = MIN_DATE,
     errorServer: String? = null,
     @StringRes errorRes: Int? = null,
     @StringRes supportingRes: Int? = null,
@@ -285,7 +293,16 @@ fun DateField(
     )
 
     if (dialogOpen) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = apiDateToMillis(value))
+        // Nilai lama di luar batas tidak ikut terpilih, kalender dibuka di bulan terdekat yang boleh dipilih
+        val current = parseApiDate(value)
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = current?.takeIf { it in minDate..maxDate }?.let { apiDateToMillis(it.toString()) },
+            initialDisplayedMonthMillis = apiDateToMillis(
+                (current ?: todayDate()).coerceIn(minDate, maxDate).toString()
+            ),
+            yearRange = minDate.year..maxDate.year,
+            selectableDates = remember(minDate, maxDate) { dateRange(minDate, maxDate) }
+        )
         DatePickerDialog(
             onDismissRequest = { dialogOpen = false },
             confirmButton = {
@@ -308,4 +325,13 @@ fun DateField(
             DatePicker(state = state)
         }
     }
+}
+
+// Batas tanggal untuk DatePicker
+@OptIn(ExperimentalMaterial3Api::class)
+private fun dateRange(minDate: LocalDate, maxDate: LocalDate) = object : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        parseApiDate(millisToApiDate(utcTimeMillis))?.let { it in minDate..maxDate } == true
+
+    override fun isSelectableYear(year: Int): Boolean = year in minDate.year..maxDate.year
 }

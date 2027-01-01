@@ -1,6 +1,5 @@
 package com.example.subtrack.viewmodel.catalog
 
-import android.util.Patterns
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +14,10 @@ import com.example.subtrack.model.dto.ServiceRequest
 import com.example.subtrack.model.dto.UpdateServiceRequest
 import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.ServiceRepository
+import com.example.subtrack.util.cleanName
+import com.example.subtrack.util.itemNameError
+import com.example.subtrack.util.optionalTextError
+import com.example.subtrack.util.websiteError
 import com.example.subtrack.viewmodel.ScreenMessage
 import com.example.subtrack.viewmodel.mapFieldErrors
 import com.example.subtrack.viewmodel.toScreenMessage
@@ -123,9 +126,9 @@ class ServiceFormViewModel(
     }
 
     fun save() {
-        if (uiState.inProgress || !validate()) return
+        if (uiState.inProgress || uiState.doneMessage != null || !validate()) return
         val category = uiState.category ?: return
-        val name = uiState.name.trim()
+        val name = cleanName(uiState.name)
         val description = uiState.description.trim()
         val website = normalizeUrl(uiState.website)
 
@@ -165,7 +168,7 @@ class ServiceFormViewModel(
 
     fun delete() {
         val id = serviceId ?: return
-        if (uiState.inProgress) return
+        if (uiState.inProgress || uiState.doneMessage != null) return
         uiState = uiState.copy(isDeleting = true, showDeleteDialog = false, message = null)
         viewModelScope.launch {
             uiState = when (val result = serviceRepository.deleteService(id)) {
@@ -205,22 +208,10 @@ class ServiceFormViewModel(
 
     // Validasi lokal, disamakan dengan aturan backend (service.validation.js)
     private fun validate(): Boolean {
-        val name = uiState.name.trim()
-        val errorName = when {
-            name.isEmpty() -> R.string.error_required
-            name.length !in NAME_MIN..NAME_MAX -> R.string.error_service_name_range
-            else -> null
-        }
+        val errorName = itemNameError(uiState.name, NAME_MIN..NAME_MAX, R.string.error_service_name_range)
         val errorCategory = if (uiState.category == null) R.string.error_category_required else null
-        val errorDescription =
-            if (uiState.description.trim().length > TEXT_MAX) R.string.error_description_too_long else null
-        val website = normalizeUrl(uiState.website)
-        val errorWebsite = when {
-            website.isEmpty() -> null
-            website.length > TEXT_MAX || !Patterns.WEB_URL.matcher(website).matches() ->
-                R.string.error_invalid_url
-            else -> null
-        }
+        val errorDescription = optionalTextError(uiState.description, R.string.error_description_too_long)
+        val errorWebsite = websiteError(normalizeUrl(uiState.website))
 
         uiState = uiState.copy(
             errorName = errorName,
@@ -251,7 +242,6 @@ class ServiceFormViewModel(
 
         private const val NAME_MIN = 2
         private const val NAME_MAX = 50
-        private const val TEXT_MAX = 255
 
         // Nama field sesuai JSON backend
         private const val FIELD_NAME = "name"

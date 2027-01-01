@@ -1,6 +1,5 @@
 package com.example.subtrack.viewmodel.auth
 
-import android.util.Patterns
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.subtrack.R
 import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.AuthRepository
+import com.example.subtrack.util.cleanName
+import com.example.subtrack.util.emailError
+import com.example.subtrack.util.personNameError
 import com.example.subtrack.viewmodel.mapFieldErrors
 import kotlinx.coroutines.launch
 
@@ -47,8 +49,14 @@ class RegisterViewModel(private val authRepository: AuthRepository) : ViewModel(
         uiState = uiState.copy(email = value, errorEmail = null, errorEmailServer = null)
     }
 
+    // Error konfirmasi ikut dihapus karena hasil perbandingannya bisa berubah
     fun onPasswordChange(value: String) {
-        uiState = uiState.copy(password = value, errorPassword = null, errorPasswordServer = null)
+        uiState = uiState.copy(
+            password = value,
+            errorPassword = null,
+            errorPasswordServer = null,
+            errorConfirmation = null
+        )
     }
 
     fun onConfirmationChange(value: String) {
@@ -60,12 +68,12 @@ class RegisterViewModel(private val authRepository: AuthRepository) : ViewModel(
     }
 
     fun register() {
-        if (uiState.isLoading || !validate()) return
+        if (uiState.isLoading || uiState.succeeded || !validate()) return
 
         uiState = uiState.copy(isLoading = true, serverErrorMessage = null, errorMessageRes = null)
         viewModelScope.launch {
             val result = authRepository.register(
-                name = uiState.name.trim(),
+                name = cleanName(uiState.name),
                 email = uiState.email.trim(),
                 password = uiState.password
             )
@@ -93,25 +101,20 @@ class RegisterViewModel(private val authRepository: AuthRepository) : ViewModel(
 
     // Validasi lokal sebelum request dikirim, mengikuti aturan backend
     private fun validate(): Boolean {
-        val name = uiState.name.trim()
-        val email = uiState.email.trim()
         val password = uiState.password
 
-        val errorName = when {
-            name.isEmpty() -> R.string.error_required
-            name.length < NAME_MIN -> R.string.error_name_too_short
-            name.length > NAME_MAX -> R.string.error_name_too_long
-            else -> null
-        }
-        val errorEmail = when {
-            email.isEmpty() -> R.string.error_required
-            !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> R.string.error_invalid_email
-            else -> null
-        }
+        val errorName = personNameError(
+            uiState.name,
+            NAME_MIN..NAME_MAX,
+            tooShortRes = R.string.error_name_too_short,
+            tooLongRes = R.string.error_name_too_long
+        )
+        val errorEmail = emailError(uiState.email)
         val errorPassword = when {
-            password.isEmpty() -> R.string.error_required
+            password.isBlank() -> R.string.error_required
             password.length < PASSWORD_MIN -> R.string.error_password_too_short
-            password.none { it.isLetter() } || password.none { it.isDigit() } ->
+            password.toByteArray().size > PASSWORD_MAX_BYTES -> R.string.error_password_too_long
+            password.none { it in 'A'..'Z' || it in 'a'..'z' } || password.none { it in '0'..'9' } ->
                 R.string.error_password_letters_digits
             else -> null
         }
@@ -138,6 +141,9 @@ class RegisterViewModel(private val authRepository: AuthRepository) : ViewModel(
         const val NAME_MIN = 3
         const val NAME_MAX = 50
         const val PASSWORD_MIN = 8
+
+        // Batas bcrypt di backend, dihitung dalam byte UTF-8
+        const val PASSWORD_MAX_BYTES = 72
 
         // Nama field sesuai JSON backend
         const val FIELD_NAME = "name"

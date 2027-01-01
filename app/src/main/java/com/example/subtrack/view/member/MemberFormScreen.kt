@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subtrack.R
 import com.example.subtrack.model.dto.DuesStatus
+import com.example.subtrack.util.todayDate
 import com.example.subtrack.view.components.DateField
 import com.example.subtrack.view.components.EnumChoiceField
 import com.example.subtrack.view.components.ErrorView
@@ -145,6 +146,7 @@ private fun MemberFormContent(viewModel: MemberFormViewModel, modifier: Modifier
                     value = uiState.paymentDate,
                     onValueChange = viewModel::onPaymentDateChange,
                     labelRes = R.string.label_payment_date,
+                    maxDate = todayDate(),
                     errorServer = errorServer[MemberField.DATE],
                     errorRes = errorLocal[MemberField.DATE],
                     supportingRes = R.string.hint_member_payment_date,

@@ -15,8 +15,12 @@ import com.example.subtrack.model.dto.UpdatePaymentRequest
 import com.example.subtrack.model.repository.ApiResult
 import com.example.subtrack.model.repository.PaymentRepository
 import com.example.subtrack.model.repository.SubscriptionRepository
+import com.example.subtrack.util.MONEY_MAX_DIGITS
 import com.example.subtrack.util.ProofPhotoStorage
-import com.example.subtrack.util.parseApiDate
+import com.example.subtrack.util.moneyError
+import com.example.subtrack.util.optionalTextError
+import com.example.subtrack.util.paidDateError
+import com.example.subtrack.util.paymentMethodError
 import com.example.subtrack.util.todayApi
 import com.example.subtrack.viewmodel.ScreenMessage
 import com.example.subtrack.viewmodel.mapFieldErrors
@@ -83,6 +87,9 @@ class PaymentFormViewModel(
     // Data asli saat mode ubah (untuk mencari field yang berubah dan foto lama)
     private var original: Payment? = null
 
+    // Isi form saat data lama selesai dimuat; null = mode tambah
+    private var initialForm: PaymentFormUiState? = null
+
     // Foto yang baru disalin di form ini dan belum tersimpan ke server.
     // Dihapus jika diganti, dihapus, atau form ditutup tanpa menyimpan.
     private var newPhoto: String? = null
@@ -122,7 +129,7 @@ class PaymentFormViewModel(
 
     // Hanya angka; panjang dibatasi sesuai kolom DECIMAL(12,0) di backend
     fun onAmountChange(value: String) {
-        if (value.all { it.isDigit() } && value.length <= AMOUNT_MAX_DIGITS) {
+        if (value.all { it.isDigit() } && value.length <= MONEY_MAX_DIGITS) {
             edit(PaymentField.AMOUNT) { copy(amount = value) }
         }
     }
@@ -164,7 +171,8 @@ class PaymentFormViewModel(
     }
 
     fun save() {
-        if (uiState.isSaving || uiState.isProcessingPhoto || !validate()) return
+        val isBusy = uiState.isSaving || uiState.isProcessingPhoto || uiState.doneMessage != null
+        if (isBusy || !validate()) return
         val form = uiState
         val amount = form.amount.toLongOrNull() ?: return
 
@@ -227,6 +235,7 @@ class PaymentFormViewModel(
             notes = payment.note.orEmpty(),
             proofPhoto = payment.validProofFileName
         )
+        initialForm = uiState
     }
 
     // Hanya field yang berubah yang diisi. Teks yang dikosongkan dikirim "" (aturan PUT backend).
@@ -277,20 +286,29 @@ class PaymentFormViewModel(
         val form = uiState
         val error = mutableMapOf<PaymentField, Int>()
 
-        val amount = form.amount.toLongOrNull()
-        when {
-            form.amount.isEmpty() -> error[PaymentField.AMOUNT] = R.string.error_required
-            amount == null -> error[PaymentField.AMOUNT] = R.string.error_invalid_number
-            amount <= 0 -> error[PaymentField.AMOUNT] = R.string.error_must_be_positive
-        }
+        moneyError(form.amount)?.let { error[PaymentField.AMOUNT] = it }
+        paidDateError(form.paymentDate)?.let { error[PaymentField.DATE] = it }
+        paymentMethodError(form.method)?.let { error[PaymentField.METHOD] = it }
+        optionalTextError(form.notes, R.string.error_notes_too_long)?.let { error[PaymentField.NOTES] = it }
 
-        if (parseApiDate(form.paymentDate) == null) error[PaymentField.DATE] = R.string.error_required
+        val errorLocal = error.filter { (field, res) -> res == R.string.error_required || !isUnchanged(field, form) }
+        uiState = form.copy(errorLocal = errorLocal, errorServer = emptyMap())
+        return errorLocal.isEmpty()
+    }
 
-        if (form.method.trim().length > METHOD_MAX) error[PaymentField.METHOD] = R.string.error_method_too_long
-        if (form.notes.trim().length > NOTES_MAX) error[PaymentField.NOTES] = R.string.error_notes_too_long
+    // Mode ubah: field yang tidak diubah tidak dikirim, jadi data lama tidak ikut divalidasi (sama dengan backend).
+    // Field wajib yang kosong tetap ditandai.
+    private fun isUnchanged(field: PaymentField, form: PaymentFormUiState): Boolean {
+        val initial = initialForm ?: return false
+        return form.valueOf(field) == initial.valueOf(field)
+    }
 
-        uiState = form.copy(errorLocal = error, errorServer = emptyMap())
-        return error.isEmpty()
+    private fun PaymentFormUiState.valueOf(field: PaymentField): Any? = when (field) {
+        PaymentField.AMOUNT -> amount
+        PaymentField.DATE -> paymentDate
+        PaymentField.METHOD -> method
+        PaymentField.PROOF -> proofPhoto
+        PaymentField.NOTES -> notes
     }
 
     companion object {
@@ -298,9 +316,6 @@ class PaymentFormViewModel(
         const val ARG_SUBSCRIPTION_ID = "idLangganan"
         const val ARG_PAYMENT_ID = "idPembayaran"
 
-        private const val METHOD_MAX = 30
-        private const val NOTES_MAX = 255
-        private const val AMOUNT_MAX_DIGITS = 12
         private const val DATE_LENGTH = 10
     }
 }
