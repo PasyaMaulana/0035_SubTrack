@@ -181,7 +181,7 @@ Berikut linimasa pengembangan yang disusun dari riwayat git commit.
 - **Dashboard, Profil, dan Navigasi** (`0ada69d`): tampilan dashboard, profil, login, register, dan navigasi diperbarui.
 - **Pengujian** (`13c09af`): unit test ViewModel, navigasi, dan utilitas.
 
-### 📅 Minggu 8 (31 Desember 2026 - 6 Januari 2027)
+### 📅 Minggu 8 (31 Desember 2026 - 1 Januari 2027)
 
 - **Validasi Form** (`829f9ee`): semua form disesuaikan dengan aturan backend, dan tanggal tagihan berikutnya harus sesuai siklus tagihan.
 - **Pengujian Validasi** (`8e23329`): unit test semua form dan pengujian batas tanggal di kalender.
